@@ -1,10 +1,9 @@
 import {
   api, priceFeed, initTheme, initSound, chime, toast, marketSession,
   fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum,
-  sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL,
+  sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL, MIN_TRADES, rankBots,
 } from './common.js';
 
-const MIN_TRADES = 3;
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -39,7 +38,7 @@ async function load() {
   try {
     const j = await api(`/api/v1/bots/leaderboard?period=${period}&platform=tradingview&limit=150`);
     if (period !== state.period) return; // người dùng đã đổi kỳ
-    const bots = (j.leaderboard || []).map((b, i) => ({ ...b, _order: i }));
+    const bots = rankBots(j.leaderboard || []).map((b, i) => ({ ...b, _order: i }));
     notifyChanges(bots);
     state.bots = bots;
     state.loadedPeriod = period;

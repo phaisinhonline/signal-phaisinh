@@ -8,6 +8,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 - Khối "Vị thế đang mở" riêng với lãi/lỗ tạm tính theo giá realtime.
 - Bảng xếp hạng: tìm kiếm, lọc Long/Short/Đứng ngoài, sắp xếp theo cột, nhãn "mẫu nhỏ", lọc "chỉ bot có từ 3 lệnh", kỳ chia sẻ được qua URL `?ky=weekly`.
 - Trang bot `/bot/{MÃ}` có meta SEO/OG sinh tại edge, biểu đồ lũy kế có tooltip, nhật ký lệnh + CSV, máy tính khối lượng theo rủi ro và ký quỹ.
+  - Khối & nút tham gia nhóm Zalo chính của từng bot (`zalo_link`, `zalo_group_name` trong `src/index.js`, `public/bot.html`, `public/assets/bot.js`, `public/assets/app.css` — hiển thị khi API VPS `server.py` trả về link nhóm chính).
 - Âm báo vào lệnh (mặc định tắt) + toast.
 - Ảnh poster chia sẻ (17/11/2026, `public/assets/share.js` + `qr.js`, nạp lười khi bấm nút "Tải ảnh" gọn cạnh bộ chọn kỳ ở trang chủ và trong hàng nút trang bot): khổ dọc 1080×1920, nền sáng/tối mặc định theo giao diện người xem (đổi được trong hộp thoại; token `--sig-poster-{light|dark}-*`). Nhiều mẫu để chia sẻ nhiều lần trong ngày không lặp: trang chủ có Xếp hạng / Tiêu điểm (bot dẫn đầu, ưu tiên bot đủ 3 lệnh) / Vị thế (Long–Short realtime, mặc định trong phiên); trang bot có Hiệu suất / Nhật ký lệnh / Lệnh mở. Tiêu đề sinh từ số liệu và nhãn phiên (Phiên sáng, Phiên chiều, Tổng kết phiên…). Đầu ảnh chỉ có một dòng `signal.phaisinh.online` (kiêm logo) và mã QR 100px góc phải trên; chân ảnh chỉ còn một dòng miễn trừ kèm giờ cập nhật. Mã QR (bộ sinh QR tự viết, đã đối chiếu 40/40 với thư viện Python `qrcode`) dẫn về `signal.phaisinh.online/?src=qr` (giữ `?ky=` theo kỳ) hoặc `/bot/{MÃ}`; `?src=qr` chỉ thêm khi URL ≤ 42 byte để QR giữ phiên bản 3 (29×29 ô, 3px/ô ở cỡ 100px). Cần thử quét bằng Zalo trên điện thoại thật; nếu khó quét, tăng `QR_DEFAULT` trong `share.js` lên 120–140.
   - Hộp thoại xem trước: "Chia sẻ ảnh" (Web Share API, hiện trên điện thoại hỗ trợ chia sẻ tệp), "Tải ảnh", "Sao chép lời giới thiệu" (câu tóm tắt + liên kết, vì Zalo thường bỏ phần chữ khi chia sẻ ảnh).
@@ -17,7 +18,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 |---|---|---|---|
 | A1 | Webhook ghi đúng `side` (BUY/SELL) và `order_type` (EXIT/REVERSE) | Hiện mọi tín hiệu lưu `side=""` và `order_type=ENTRY`, kể cả lệnh đảo chiều có lãi/lỗ → nhật ký lệnh thiếu hướng. | Nhỏ (trade_service/trade_bots) |
 | A2 | Lưu `open_time` dạng ISO thay vì "lúc 14:45 ngày 13/11/2026" | Giao diện đang phải đoán định dạng. | Nhỏ |
-| A3 | Điểm tổng hợp phạt mẫu nhỏ (Bayesian/Wilson cho tỷ lệ thắng, tối thiểu N lệnh) | Bot 1 lệnh thắng đang đứng hạng 1. | Nhỏ |
+| A3 | Điểm tổng hợp phạt mẫu nhỏ (Bayesian/Wilson cho tỷ lệ thắng, tối thiểu N lệnh) | Bot 1 lệnh thắng không bị đẩy lên cao ở backend. **Đã xử lý ở frontend (30/11/2026):** bảng xếp hạng mặc định và poster (`rankBots` trong `common.js`) sắp theo `pnl_points` giảm dần và đẩy bot `< 3` lệnh xuống sau nhóm đủ mẫu. | Nhỏ |
 | A4 | Lãi/lỗ sau phí (phí GD + thuế + trượt giá 0,3–0,5 điểm/lệnh, cấu hình được) | Con số sát thực tế hơn, tăng uy tín. | Trung bình |
 | A5 | Giá realtime lấy bằng tác vụ nền thay vì gọi đồng bộ trong vòng lặp async | `fetch_vn30f1m_live_price()` chạy chặn trong `event_generator`; khi hết cache sẽ chặn cả server. | Nhỏ |
 

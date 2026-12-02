@@ -28,12 +28,40 @@ button, input, select { font: inherit; color: inherit; }
 .header-row { display: flex; align-items: center; gap: 24px; height: var(--header-height); }
 .brand { display: flex; align-items: center; flex: 0 0 auto; }
 .brand-logo { height: 34px; width: auto; display: block; }
-:root[data-theme="dark"] .brand-logo { background: #fff; border-radius: 8px; padding: 3px 8px; height: 36px; }
-.nav { display: flex; gap: 4px; flex: 1 1 0%; }
-.nav a { text-decoration: none; font-size: 14.5px; font-weight: 500; color: var(--ink-secondary); padding: 8px 12px; border-radius: var(--radius-full); position: relative; white-space: nowrap; }
-.nav a:hover { color: var(--ink-primary); background: var(--bg-surface-2); }
-.nav a.on { color: var(--brand-primary); font-weight: 700; }
-.nav a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -13px; height: 2px; background: var(--brand-primary); border-radius: 2px; }
+:root[data-theme="dark"] .brand-logo { filter: brightness(1.2) saturate(1.08); }
+/* ---- ps-nav: menu dùng chung các trang phaisinh.online (quy chuẩn 6.1b; giống hệt oi) ---- */
+.nav { display: flex; align-self: stretch; gap: 2px; min-width: 0; }
+.nav a {
+  position: relative; display: flex; align-items: center; padding: 0 12px;
+  font-size: 14.5px; font-weight: 600; color: var(--ink-secondary); text-decoration: none; white-space: nowrap;
+}
+.nav a:hover { color: var(--ink-primary); }
+.nav a.on { color: var(--brand-primary); }
+.nav a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--brand-primary); }
+.header-actions .menu-btn { display: none; }
+.menu-btn svg { stroke-linecap: round; }
+.menu-btn .i-close, .menu-btn[aria-expanded="true"] .i-menu { display: none; }
+.menu-btn[aria-expanded="true"] .i-close { display: block; }
+@media (max-width: 1080px) {
+  .nav a:first-child:not(.on), .nav a:last-child:not(.on) { display: none; }
+}
+@media (max-width: 860px) {
+  .header-actions .menu-btn { display: grid; }
+  .nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0;
+    padding: 6px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bg-surface); border-bottom: 1px solid var(--line-normal); box-shadow: var(--shadow-lg);
+  }
+  .site-header.menu-open .nav { display: flex; }
+  .nav a, .nav a:first-child:not(.on), .nav a:last-child:not(.on) { display: flex; }
+  .nav a { min-height: 48px; padding: 0 12px; border-radius: var(--radius-sm); font-size: 15px; }
+  .nav a + a { border-top: 1px solid var(--line-subtle); }
+  .nav a.on { background: var(--brand-soft); }
+  .nav a.on::after { display: none; }
+}
+@media (max-width: 380px) {
+  .header-actions .icon-btn, .header-actions .share-btn { width: 36px; height: 36px; }
+}
 .header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border: 1px solid var(--line-normal); background: var(--bg-surface); border-radius: var(--radius-full); color: var(--ink-secondary); padding: 0; }
 .icon-btn:hover { color: var(--ink-primary); border-color: var(--line-strong); }
@@ -268,6 +296,16 @@ td.miss { color: var(--ink-faint); }
 .calc-out b { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; display: block; }
 .calc-out span { font-size: 12.5px; color: var(--ink-muted); }
 .desc { font-size: 14.5px; line-height: 1.7; color: var(--ink-secondary); max-width: 80ch; }
+.zalo-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px 20px; padding: 20px 22px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); border-top: 3px solid var(--brand-primary); background: var(--bg-soft); box-shadow: var(--shadow-sm); }
+.zalo-ic { width: 48px; height: 48px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-primary); border: 1px solid var(--line-normal); }
+.zalo-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.zalo-body { min-width: 0; }
+.zalo-eyebrow { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--brand-primary); }
+.zalo-body h3 { margin-top: 2px; font-size: 1.15rem; font-weight: 800; letter-spacing: -.015em; color: var(--ink-primary); }
+.zalo-body p { margin-top: 4px; font-size: 14px; line-height: 1.55; color: var(--ink-secondary); max-width: 66ch; }
+.zalo-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.zalo-act { display: flex; align-items: center; }
+.zalo-cta { min-height: 44px; padding-inline: 20px; }
 
 /* ---------- Footer, toast, skeleton ---------- */
 .site-footer { border-top: 1px solid var(--line-normal); padding-block: 22px; font-size: 13px; color: var(--ink-muted); }
@@ -315,7 +353,6 @@ td.miss { color: var(--ink-faint); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
-  .nav a:first-child, .nav a:last-child { display: none; }
   .lb-row { grid-template-columns: 30px minmax(190px, 2fr) minmax(120px, 1.2fr) minmax(100px, 1fr) minmax(100px, 1fr) 64px 80px; }
   .lb-row > .spark-cell { display: none; }
   .kpis.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -324,7 +361,6 @@ td.miss { color: var(--ink-faint); }
   .kpis.six .kpi:nth-child(-n+3) { border-bottom: 1px solid var(--line-normal); }
 }
 @media (max-width: 860px) {
-  .nav { display: none; }
   .kpis, .kpis.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi:nth-child(odd), .kpis.six .kpi:nth-child(odd) { padding-left: 0; }
   .kpi:nth-child(odd)::before, .kpis.six .kpi:nth-child(odd)::before { display: none; }
@@ -352,6 +388,8 @@ td.miss { color: var(--ink-faint); }
   .join { grid-template-columns: 1fr; }
   .calc { grid-template-columns: 1fr 1fr; }
   .pos-banner { grid-template-columns: 1fr; }
+  .zalo-card { grid-template-columns: 1fr; align-items: start; padding: 16px; }
+  .zalo-cta { width: 100%; justify-content: center; }
 }
 @media (max-width: 560px) {
   body { font-size: 14.5px; }

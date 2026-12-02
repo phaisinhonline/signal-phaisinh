@@ -1,14 +1,13 @@
 // Ảnh poster khổ dọc (1080×1920) để chia sẻ Zalo/Facebook, có mã QR nhỏ về signal.phaisinh.online.
 // Nạp lười (dynamic import) khi người dùng bấm nút, không tăng dung lượng JS lúc tải trang.
 // Nhiều mẫu (variant) + sáng/tối theo giao diện người dùng, để chia sẻ nhiều lần trong ngày không bị lặp.
-import { fmt, fmtSigned, fmtPct, fmtMoneyShort, isNum, sideOf, floatPts, parseVnTime } from './common.js';
+import { fmt, fmtSigned, fmtPct, fmtMoneyShort, isNum, sideOf, floatPts, parseVnTime, MIN_TRADES, rankBots } from './common.js';
 import { qrMatrix } from './qr.js';
 
 const W = 1080, H = 1920, PAD = 64, INNER = W - PAD * 2;
 const SITE = 'https://signal.phaisinh.online';
 const HOST = 'signal.phaisinh.online';
 const FONT = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const MIN_TRADES = 3;
 const QR_DEFAULT = 100;         // cạnh mã QR (px trên ảnh 1080 rộng)
 let qrSize = QR_DEFAULT;
 const HEAD_Y = 40;              // mép trên mã QR
@@ -305,7 +304,7 @@ function drawOpenRow(ctx, P, b, price, y, h) {
 
 // ---------- Poster tổng quan (trang chủ) ----------
 function overviewStats(bots, price) {
-  const traded = bots.filter((b) => Number(b.total_trades) > 0);
+  const traded = rankBots(bots).filter((b) => Number(b.total_trades) > 0);
   const trades = traded.reduce((s, b) => s + Number(b.total_trades || 0), 0);
   const wins = traded.reduce((s, b) => s + Number(b.win_count || 0), 0);
   const pnl = traded.reduce((s, b) => s + Number(b.pnl_points || 0), 0);

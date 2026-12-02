@@ -43,7 +43,9 @@ function renderHead(b) {
   ].join('');
   const post = safeUrl(b.phaisinh_post_url);
   const drive = safeUrl(b.drive_link);
+  const zalo = safeUrl(b.zalo_link);
   $('bot-actions').innerHTML = `
+    ${zalo ? `<a class="cta" href="${esc(zalo)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg> Tham gia nhóm Zalo ↗</a>` : ''}
     <button type="button" class="btn-outline poster-btn" id="poster-btn" aria-haspopup="dialog" title="Tải ảnh hiệu suất, nhật ký lệnh để chia sẻ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m21 16-5-5-9 9"/></svg> Tải ảnh</button>
     ${post ? `<a class="btn-outline" href="${esc(post)}" target="_blank" rel="noopener">Bài giới thiệu chiến lược ↗</a>` : ''}
     ${drive ? `<a class="btn-ghost" href="${esc(drive)}" target="_blank" rel="noopener nofollow">Tải script ${b.platform === 'amibroker' ? 'AFL' : 'Pine'} ↗</a>` : ''}
@@ -197,6 +199,41 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+function renderZaloCard(b) {
+  const sec = $('zalo-join-sec');
+  if (!sec) return;
+  const zalo = safeUrl(b.zalo_link);
+  if (!zalo) { sec.hidden = true; sec.innerHTML = ''; return; }
+  const groupName = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
+  const tf = b.timeframe ? String(b.timeframe).toUpperCase() : 'M5';
+  const mode = b.strategy_type === 'short' ? 'Intraday · đóng 14:28' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
+  sec.hidden = false;
+  sec.innerHTML = `
+    <div class="block-head">
+      <h2 id="h-zalo">Nhận tín hiệu qua Zalo</h2>
+      <p class="block-note">Gửi tự động ngay khi bot khớp lệnh</p>
+    </div>
+    <div class="zalo-card">
+      <span class="zalo-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>
+      <div class="zalo-body">
+        <div class="zalo-eyebrow">Nhóm Zalo chính thức</div>
+        <h3>${esc(groupName)}</h3>
+        <p>Theo dõi trực tiếp tín hiệu vào lệnh, chốt lời (TP), cắt lỗ (SL) và thông báo đóng vị thế của bot <b>${esc(b.bot_id)}</b> theo thời gian thực.</p>
+        <div class="zalo-meta">
+          <span class="chip flat">VN30F1M</span>
+          <span class="chip flat">${esc(tf)}</span>
+          <span class="chip flat">${esc(mode)}</span>
+        </div>
+      </div>
+      <div class="zalo-act">
+        <a class="cta zalo-cta" href="${esc(zalo)}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+          Tham gia nhóm Zalo ↗
+        </a>
+      </div>
+    </div>`;
+}
+
 // ---------- Máy tính khối lượng ----------
 function initCalc() {
   const cap = $('c-cap');
@@ -246,7 +283,7 @@ function onFeedState(s) {
 async function refresh() {
   try {
     const j = await api(`/api/v1/bots/${encodeURIComponent(state.bot.bot_id)}`);
-    if (j.ok && j.bot) { state.bot = j.bot; renderPosition(); renderKpis(); renderSignals(); }
+    if (j.ok && j.bot) { state.bot = j.bot; renderPosition(); renderKpis(); renderSignals(); renderZaloCard(state.bot); }
   } catch { /* giữ dữ liệu cũ */ }
   setTimeout(refresh, !document.hidden && marketSession().open ? 20000 : 120000);
 }
@@ -276,6 +313,7 @@ async function init() {
   renderPosition();
   renderKpis();
   renderSignals();
+  renderZaloCard(state.bot);
   initCalc();
   $('csv-btn').addEventListener('click', exportCsv);
   priceFeed(onPrice, onFeedState);

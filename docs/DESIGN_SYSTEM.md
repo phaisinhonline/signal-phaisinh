@@ -1,10 +1,8 @@
 # Quy chuẩn thiết kế hệ sinh thái phaisinh.online
 
-> Bản sao từ `E:/dev/Phaisinh.online/docs/PHAISINH_DESIGN_SYSTEM.md` (bản gốc). Sửa ở bản gốc rồi chép lại, không sửa riêng ở đây.
-
 > **Dành cho AI Agent và lập trình viên.** Đọc hết file này trước khi tạo hoặc sửa giao diện bất kỳ trang nào thuộc `*.phaisinh.online`. Mục tiêu: mọi chuyên trang trông và vận hành như **một sản phẩm duy nhất**. Khi cần một quy tắc chưa có ở đây, chọn phương án **giống oi.phaisinh.online nhất**, rồi bổ sung quy tắc vào file này.
 
-- Phiên bản: 1.6 (18/11/2026) — xem "Lịch sử thay đổi" cuối file
+- Phiên bản: 1.7 (18/11/2026) — xem "Lịch sử thay đổi" cuối file
 - Nguồn đối chiếu (đã kiểm chứng trực tiếp ngày 13/11/2026):
   - `https://phaisinh.online` (hub tin tức, Astro, repo `C:\dev\phaisinh-wt\astro-shell`, tài liệu gốc `design/DESIGN_SYSTEM.md`).
   - `https://oi.phaisinh.online` (chuyên trang dữ liệu, `css/tokens.css` + `css/app.css`). **Đây là mẫu chuẩn cho mọi trang dữ liệu/dashboard.**
@@ -133,20 +131,30 @@ Sticky, nền `color-mix(in srgb, var(--bg-surface) 92%, transparent)` + `backdr
     <a href="https://phaisinh.online/" class="brand" aria-label="phaisinh.online – Trang chủ">
       <img class="brand-logo" src="https://phaisinh.online/brand/logo-phaisinh.png" width="130" height="34" alt="phaisinh.online">
     </a>
-    <nav class="nav" aria-label="Điều hướng chính">
+    <nav class="nav" id="site-nav" aria-label="Điều hướng chính">
       <a href="https://phaisinh.online/category/phai-sinh-hom-nay/">Phái sinh hôm nay</a>
       <a href="https://oi.phaisinh.online/">Vị thế VN30F</a>
       <a href="https://signal.phaisinh.online/">Bot tín hiệu</a>
+      <a href="https://bantin.phaisinh.online/">Bản tin CTCK</a>
       <a href="https://phaisinh.online/category/phaisinh101/">Kiến thức</a>
     </nav>
     <div class="header-actions">
+      <!-- nút riêng của trang (Tải ảnh, âm báo, CTA) -->
       <button type="button" id="theme-toggle" class="icon-btn" aria-label="Chuyển giao diện Sáng / Tối">…moon/sun svg…</button>
-      <a href="https://bantin.phaisinh.online/" class="cta" target="_blank" rel="noopener">Nhận bản tin ↗</a>
+      <button type="button" class="icon-btn menu-btn" aria-controls="site-nav" aria-expanded="false" aria-label="Mở menu">…i-menu / i-close svg…</button>
     </div>
   </div>
 </header>
+<script src="…/ps-nav.js" defer></script>
 ```
 - Mục nav của trang hiện tại: class `on` + `aria-current="page"`; màu `--brand-primary`, gạch chân 2px sát mép dưới header.
+
+### 6.1b Menu dùng chung `ps-nav` (mọi trang dữ liệu)
+- **Một bộ mục, một thứ tự, một nhãn ở mọi trang** để các trang giới thiệu chéo nhau: Phái sinh hôm nay · Vị thế VN30F · Bot tín hiệu · Bản tin CTCK · Kiến thức. Không đổi tên mục theo trang, không bỏ mục; trang hiện tại chỉ được đánh dấu `on`. Trang con (chi tiết bot, 404) vẫn đánh dấu mục của chuyên trang mình.
+- Nav chữ thuần 14.5px/600, cao bằng header, không nền pill (như 11.2).
+- ≤ 1080px: ẩn mục đầu và cuối (trừ khi là mục đang chọn). ≤ 860px: ẩn nav, hiện nút menu `.menu-btn` (tròn 40px, 36px khi ≤ 380px) ở cuối `.header-actions`; bấm thì nav thả xuống ngay dưới header, đủ 5 mục, mỗi dòng 48px, mục đang chọn nền `--brand-soft` chữ đỏ. Đóng bằng nút ×, Esc hoặc bấm ra ngoài.
+- Mã dùng chung (giữ giống hệt nhau giữa các repo): khối CSS bắt đầu bằng `/* ---- ps-nav` trong `E:\dev\Vithephaisinh\app\css\app.css` và `C:\dev\signal-phaisinh\public\assets\app.css`; script `ps-nav.js` (oi `app/js/`, signal `public/assets/`). Sửa một nơi thì chép sang nơi kia.
+- Trang header 2 tầng (bantin) dùng cùng danh sách trong `.eco-links` (11.1), mục của trang mình có class `on`.
 - Logo ở dark mode: nền trắng bo 8px, padding `3px 8px` (không đảo màu logo).
 - `.icon-btn`: tròn 40×40, viền `--line-normal`, icon SVG 18px nét 1.8.
 - `.cta`: pill cao 40px, nền `--brand-strong`, chữ trắng 14px/600; hover `--red-700`.
@@ -273,7 +281,7 @@ Trang có điều hướng nội bộ từ 3 mục trở lên (bantin: Bản tin
 ### 11.1 Tầng 1 — thanh hệ sinh thái `.top-news-bar` + `.eco-links`
 Nền `--bg-surface-2`, viền dưới `--line-normal`, chữ 12px muted, cao ~30px. Từ trái sang phải:
 1. Ngày (thứ, dd/MM/yyyy).
-2. Vạch `.eco-sep` 1×12px rồi `.eco-links`: wordmark **phaisinh**.online (phần "phaisinh" màu `--brand-primary`, weight 800) · Phái sinh hôm nay · Vị thế VN30F · Bot tín hiệu · Kiến thức. Ẩn ở ≤ 1080px.
+2. Vạch `.eco-sep` 1×12px rồi `.eco-links`: wordmark **phaisinh**.online (phần "phaisinh" màu `--brand-primary`, weight 800) · Phái sinh hôm nay · Vị thế VN30F · Bot tín hiệu · Bản tin CTCK · Kiến thức (đúng danh sách 6.1b; mục của trang mình `class="on"` chữ đỏ). Ẩn ở ≤ 1080px.
 3. Bên phải: pill giá VN30F1M (nền surface, viền `--line-normal`, `tabular-nums`, giá màu `--ink-primary`, thay đổi màu `--pos`/`--neg`) và nút Sáng/Tối.
 
 ```html
@@ -283,6 +291,7 @@ Nền `--bg-surface-2`, viền dưới `--line-normal`, chữ 12px muted, cao ~3
   <a href="https://phaisinh.online/category/phai-sinh-hom-nay/">Phái sinh hôm nay</a>
   <a href="https://oi.phaisinh.online/">Vị thế VN30F</a>
   <a href="https://signal.phaisinh.online/">Bot tín hiệu</a>
+  <a href="https://bantin.phaisinh.online/" class="on" aria-current="page">Bản tin CTCK</a>
   <a href="https://phaisinh.online/category/phaisinh101/">Kiến thức</a>
 </nav>
 ```
@@ -338,7 +347,7 @@ Cách đã dùng cho bantin (11/2026) — áp dụng được cho mọi trang c�
 | `signal.phaisinh.online` | Bot tín hiệu | `C:\dev\signal-phaisinh` | `signal_theme` | Mẫu ảnh chia sẻ gốc |
 | `bantin.phaisinh.online` | Bản tin khuyến nghị CTCK | `E:\dev\Bantinphaisinh` (`assets/phaisinh-brand.css`) | `bantin_theme` | Header 2 tầng (mục 11) |
 
-Thêm chuyên trang mới: bổ sung một dòng ở đây, thêm liên kết vào `.eco-links` (mục 11.1) và nav `.site-header` của các trang khác nếu cần.
+Thêm chuyên trang mới: bổ sung một dòng ở đây và thêm mục vào danh sách 6.1b ở **mọi** trang (nav `ps-nav` và `.eco-links`).
 
 ## 14. Ảnh chia sẻ ("Tải ảnh")
 
@@ -520,6 +529,7 @@ Trang báo cáo theo ngày (như Bản tin) mở đầu bằng:
 - Một trang có nhiều nút Tải ảnh thì gom thành **một bộ mẫu** (chip nội dung, nút "Tải cả N"). Nút cạnh từng biểu đồ mở đúng mẫu của biểu đồ đó (`forceMode`).
 
 ## Lịch sử thay đổi
+- 1.7 (18/11/2026): thêm 6.1b, menu dùng chung `ps-nav` 5 mục (thêm "Bản tin CTCK") cho oi, signal và `.eco-links` của bantin; nút menu trên điện thoại; oi bỏ khối tên sản phẩm và nút "Nhận bản tin" trên header.
 - 1.6.1 (18/11/2026): 14.1b có đầu ảnh logo chuyên trang + lịch ngày (bỏ eyebrow) và biểu đồ không khung; 16.3b gom các nút liên kết của khối phụ thành một liên kết chữ.
 - 1.6 (18/11/2026): thêm 16.3e (khối tương tác phụ thành ô nổi góc màn hình trên máy tính; nút XANH/ĐỎ nổi bật) và 14.1c (ảnh "Cao thủ dự báo" dạng bục và dải ô đúng/sai).
 - 1.5.1 (18/11/2026): thêm 14.1b, mẫu ảnh "Biểu đồ + Long/Short" giữ bố cục bản tin cũ theo nhận diện mới.

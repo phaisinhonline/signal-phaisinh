@@ -11,10 +11,10 @@
 const PUBLIC_TTL = [
   // [regex đường dẫn, số giây cache tại edge]
   [/^\/api\/v1\/market\/price$/, 2],
-  [/^\/api\/v1\/bots\/leaderboard$/, 10],
-  [/^\/api\/v1\/bots$/, 30],
-  [/^\/api\/v1\/bots\/[A-Za-z0-9_-]{1,32}\/signals$/, 15],
-  [/^\/api\/v1\/bots\/[A-Za-z0-9_-]{1,32}$/, 15],
+  [/^\/api\/v1\/bots\/leaderboard$/, 30],
+  [/^\/api\/v1\/bots$/, 60],
+  [/^\/api\/v1\/bots\/[A-Za-z0-9_-]{1,32}\/signals$/, 30],
+  [/^\/api\/v1\/bots\/[A-Za-z0-9_-]{1,32}$/, 30],
 ];
 const ALLOWED_QUERY = new Set(['period', 'strategy_type', 'platform', 'limit']);
 const STALE_TTL = 86400; // bản dự phòng khi VPS lỗi
@@ -22,7 +22,8 @@ const WEBHOOK_PATHS = new Set(['/trade', '/api/trade', '/api/v1/trade']);
 
 // Chỉ những trường này được phép ra ngoài (API VPS cũng đã lọc; đây là lớp bảo vệ thứ hai)
 // drive_link (file script bot) đã công khai sẵn trên bot.phaisinh.online/bots.json nên được giữ lại.
-const BOT_FIELDS = ['bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'symbol', 'description', 'category', 'category_label', 'phaisinh_post_url', 'drive_link', 'is_active', 'total_signals'];
+// zalo_link / zalo_group_name chỉ là link mời nhóm Zalo công khai chính của bot (không lộ ID nhóm nội bộ hay danh sách nhóm khác).
+const BOT_FIELDS = ['bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'symbol', 'description', 'category', 'category_label', 'phaisinh_post_url', 'drive_link', 'zalo_link', 'zalo_group_name', 'is_active', 'total_signals'];
 const LB_FIELDS = ['rank', 'bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'category', 'category_label', 'phaisinh_post_url',
   'current_side', 'open_price', 'open_time', 'current_tp', 'current_sl', 'pnl_points', 'pnl_money', 'win_count', 'loss_count',
   'total_trades', 'win_rate', 'profit_factor', 'max_drawdown', 'score_composite', 'sparkline', 'total_signals'];

@@ -3,7 +3,26 @@
 const meta = document.querySelector('meta[name="signal-api"]');
 export const API_BASE = (meta && meta.content ? meta.content : '').replace(/\/$/, '');
 export const POINT_VALUE = 100000; // 1 điểm VN30F = 100.000 đ/hợp đồng
+export const MIN_TRADES = 3; // Số lệnh tối thiểu để được xem là đủ mẫu thống kê
 const MINUS = '−';
+
+/**
+ * Sắp xếp bảng xếp hạng mặc định theo Lãi/lỗ (điểm) giảm dần,
+ * ưu tiên nhóm đủ mẫu (>= MIN_TRADES) trước nhóm mẫu nhỏ và bot chưa đóng lệnh.
+ */
+export function rankBots(bots) {
+  const tier = (b) => {
+    const t = Number(b.total_trades || 0);
+    return t >= MIN_TRADES ? 2 : t > 0 ? 1 : 0;
+  };
+  return [...bots].sort((a, b) => (
+    (tier(b) - tier(a))
+    || (Number(b.pnl_points || 0) - Number(a.pnl_points || 0))
+    || (Number(b.win_rate || 0) - Number(a.win_rate || 0))
+    || (Number(b.total_trades || 0) - Number(a.total_trades || 0))
+    || String(a.bot_id || '').localeCompare(String(b.bot_id || ''))
+  ));
+}
 
 // ---------- Định dạng ----------
 const nfCache = new Map();
