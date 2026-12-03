@@ -7,7 +7,21 @@ import { qrMatrix } from './qr.js';
 const W = 1080, H = 1920, PAD = 64, INNER = W - PAD * 2;
 const SITE = 'https://signal.phaisinh.online';
 const HOST = 'signal.phaisinh.online';
+const LOGO_URL = 'https://phaisinh.online/brand/logo-phaisinh.png';
 const FONT = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+let brandLogo = null;
+function loadBrandLogo() {
+  if (brandLogo) return Promise.resolve(brandLogo);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const done = (ok) => { if (ok) brandLogo = img; resolve(ok ? img : null); };
+    const t = setTimeout(() => done(false), 1500);
+    img.onload = () => { clearTimeout(t); done(true); };
+    img.onerror = () => { clearTimeout(t); done(false); };
+    img.src = LOGO_URL;
+  });
+}
 const QR_DEFAULT = 100;         // cạnh mã QR (px trên ảnh 1080 rộng)
 let qrSize = QR_DEFAULT;
 const HEAD_Y = 40;              // mép trên mã QR
@@ -205,12 +219,24 @@ function drawFrame(ctx, P, variant, chip, live, tint, qrUrl) {
   if (!P.dark) { ctx.lineWidth = 2; ctx.strokeStyle = P.line; ctx.stroke(); }
   ctx.fillStyle = P.qrInk;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) ctx.fillRect(qx + qs - box + off + x * cell, qy + off + y * cell, cell, cell);
-  // Địa chỉ web, căn giữa theo chiều cao QR
-  const us = fitSize(ctx, HOST, 800, 46, 34, qx + qs - box - 32 - PAD, -1);
-  const by = qy + box / 2 + us * 0.36;
-  let x = PAD;
-  x += txt(ctx, 'signal.', x, by, { w: 800, size: us, color: P.ink, ls: -1 });
-  txt(ctx, 'phaisinh.online', x, by, { w: 800, size: us, color: P.brand, ls: -1 });
+  // Logo chuẩn phaisinh.online bên trái, căn giữa theo chiều cao QR
+  if (brandLogo && brandLogo.naturalWidth > 0) {
+    const lh = 56;
+    const lw = Math.round((brandLogo.naturalWidth / brandLogo.naturalHeight) * lh);
+    const ly = qy + (box - lh) / 2;
+    if (P.dark) {
+      rr(ctx, PAD - 10, ly - 8, lw + 20, lh + 16, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    ctx.drawImage(brandLogo, PAD, ly, lw, lh);
+  } else {
+    const us = fitSize(ctx, 'phaisinh.online', 800, 44, 32, qx + qs - box - 32 - PAD, -1);
+    const by = qy + box / 2 + us * 0.36;
+    let x = PAD;
+    x += txt(ctx, 'phaisinh', x, by, { w: 800, size: us, color: P.ink, ls: -1 });
+    txt(ctx, '.online', x, by, { w: 800, size: us, color: P.brand, ls: -1 });
+  }
   headTop = qy + box;
 }
 let headTop = 0;
@@ -471,6 +497,7 @@ function sigAction(s) {
 }
 function botVariants(opts) {
   const b = opts.bot, v = [{ id: 'perf', label: 'Hiệu suất' }];
+  if (opts.intraday && (opts.intraday.bars || []).length >= 2) v.push({ id: 'chart', label: 'Diễn biến' });
   if ((b.signals || []).length) v.push({ id: 'log', label: 'Nhật ký' });
   const open = sideOf((b.position || {}).current_side);
   if (open) v.push({ id: 'live', label: 'Lệnh mở' });
@@ -486,9 +513,12 @@ function drawBot(ctx, P, opts, variant) {
   const pos = bot.position || {}, ps = sideOf(pos.current_side);
   if (variant === 'live' && !ps) variant = 'perf';
   if (variant === 'log' && !(bot.signals || []).length) variant = 'perf';
+  if (variant === 'chart' && !(opts.intraday && (opts.intraday.bars || []).length >= 2)) variant = 'perf';
   const { chip, live } = variant === 'live' ? { chip: t.live ? `TRỰC TIẾP ${t.time}` : `${t.time} ${t.dm}`, live: t.live } : chipFor(period, t);
-  drawFrame(ctx, P, variant, chip, live, ps ? sideInfo(P, ps).color : null, qrLink(`${SITE}/bot/${encodeURIComponent(bot.bot_id)}`));
-  const eyebrow = variant === 'live' ? `LỆNH ĐANG MỞ · BOT ${bot.bot_id}` : variant === 'log' ? `NHẬT KÝ LỆNH · BOT ${bot.bot_id}` : `HIỆU SUẤT ${pl.toUpperCase()} · BOT ${bot.bot_id}`;
+  // QR Code chuẩn hóa trỏ thẳng về trang chi tiết từng bot
+  const botQrUrl = `${SITE}/bot/${encodeURIComponent(bot.bot_id)}`;
+  drawFrame(ctx, P, variant, chip, live, ps ? sideInfo(P, ps).color : null, botQrUrl);
+  const eyebrow = variant === 'live' ? `LỆNH ĐANG MỞ · BOT ${bot.bot_id}` : variant === 'chart' ? `DIỄN BIẾN PHIÊN · BOT ${bot.bot_id}` : variant === 'log' ? `NHẬT KÝ LỆNH · BOT ${bot.bot_id}` : `HIỆU SUẤT ${pl.toUpperCase()} · BOT ${bot.bot_id}`;
   let y = headline(ctx, P, eyebrow, bot.name);
   const sub = botSub(bot);
   if (sub) { y += 52; txt(ctx, fit(ctx, sub, 500, 28, INNER), PAD, y, { w: 500, size: 28, color: P.ink2 }); }
@@ -531,6 +561,27 @@ function drawBot(ctx, P, opts, variant) {
     ], y, 160);
     y += 40;
     drawEquityCard(ctx, P, sc.sparkline, y, BOTTOM - y, pl);
+  } else if (variant === 'chart') {
+    y = statStrip(ctx, P, [
+      { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
+      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : '', subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
+      { label: 'Điểm lệnh phiên', value: String((opts.intraday.daySigs || []).length), sub: opts.intraday.dayLabel || 'VN30F1M M5' },
+    ], y, 160);
+    const posH = 120, chartBottom = BOTTOM - posH - 24;
+    y += 24;
+    drawIntradayCard(ctx, P, opts.intraday, y, chartBottom - y, price);
+    const py = chartBottom + 24;
+    card(ctx, P, PAD, py, INNER, posH, 28);
+    txt(ctx, 'VỊ THẾ', PAD + 36, py + 72, { w: 700, size: 20, color: P.muted, ls: 1.4 });
+    const pw = sidePill(ctx, P, ps, PAD + 140, py + 74, 24);
+    if (ps) {
+      const d = parseVnTime(pos.open_time);
+      txt(ctx, `vào ${fmt(pos.open_price)}${d ? ' · ' + vnNow(d).time + ' ' + vnNow(d).dm : ''}`, PAD + 140 + pw + 20, py + 72, { w: 600, size: 26, color: P.ink2 });
+      const fp = floatPts(ps, pos.open_price, price && price.price);
+      txt(ctx, fp === null ? '–' : fmtSigned(fp), W - PAD - 36, py + 78, { w: 800, size: 48, color: toneColor(P, fp), align: 'right', ls: -1 });
+    } else {
+      priceText(ctx, P, price, W - PAD - 36, py + 72, 'right', 24);
+    }
   } else if (variant === 'log') {
     y = statStrip(ctx, P, [
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
@@ -618,6 +669,134 @@ function drawEquityCard(ctx, P, points, y, h, pl) {
   txt(ctx, `${pts.length} lệnh ${pl} · `, W - PAD - 36 - lw, y + 54, { size: 21, color: P.muted, align: 'right' });
   drawSpark(ctx, P, pts, PAD + 44, y + 92, INNER - 88, h - 128, { lw: 6, dots: true });
 }
+function drawIntradayCard(ctx, P, intraday, y, h, livePrice) {
+  card(ctx, P, PAD, y, INNER, h, 28);
+  const bars = (intraday && intraday.bars) || [];
+  const sigs = (intraday && intraday.daySigs) || [];
+  txt(ctx, `DIỄN BIẾN VN30F1M · ${String(intraday.dayLabel || '').toUpperCase()}`, PAD + 36, y + 52, { w: 700, size: 20, color: P.muted, ls: 1.3 });
+  txt(ctx, 'Tam giác xanh = Long · đỏ = Short', W - PAD - 36, y + 52, { size: 20, color: P.muted, align: 'right' });
+  if (bars.length < 2) return;
+
+  const gx = PAD + 100, gw = INNER - 136, gy = y + 88, gh = h - 146;
+  const vals = bars.flatMap((b) => [b.l, b.h, b.c]);
+  sigs.forEach((s) => vals.push(s.px));
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.1; min -= pad; max += pad;
+  const X = (i) => gx + (i / Math.max(1, bars.length - 1)) * gw;
+  const Y = (v) => gy + (1 - (v - min) / (max - min)) * gh;
+
+  // Lưới ngang & nhãn giá
+  for (let k = 0; k <= 4; k++) {
+    const v = min + ((max - min) * k) / 4;
+    const py = Y(v);
+    ctx.strokeStyle = P.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, py); ctx.lineTo(gx + gw, py); ctx.stroke();
+    txt(ctx, fmt(v, 1), gx - 12, py + 7, { size: 19, color: P.muted, align: 'right' });
+  }
+
+  // Vùng giữ vị thế LONG/SHORT + đường ngang mở/đóng + thước đo biên độ lãi/lỗ
+  const drawRuler = (x1, x2, p1, p2, pnlVal, zCol) => {
+    const y1 = Y(p1), y2 = Y(p2);
+    const col = isNum(pnlVal) ? (Number(pnlVal) >= 0 ? P.pos : P.neg) : zCol;
+    ctx.setLineDash([7, 5]); ctx.lineWidth = 2.5;
+    ctx.strokeStyle = zCol; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.stroke();
+    if (Math.abs(y2 - y1) >= 3) {
+      ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(x1, y2); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const bw = x2 - x1;
+    if (bw >= 18) {
+      const rx = bw >= 42 ? (x1 + x2) / 2 : x2 - 6;
+      const topY = Math.min(y1, y2), botY = Math.max(y1, y2);
+      if (botY - topY >= 10) {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(rx, topY); ctx.lineTo(rx, botY);
+        ctx.moveTo(rx - 7, topY); ctx.lineTo(rx + 7, topY);
+        ctx.moveTo(rx - 7, botY); ctx.lineTo(rx + 7, botY);
+        ctx.stroke();
+      }
+      if (isNum(pnlVal) && bw >= 40) {
+        txt(ctx, fmtSigned(pnlVal, 1), rx + 10, (topY + botY) / 2 + 7, { w: 800, size: 20, color: col });
+      }
+    }
+  };
+
+  let hold = null;
+  for (let i = 0; i < sigs.length; i++) {
+    const s = sigs[i];
+    const ot = String(s.order_type || '').toUpperCase();
+    const isClose = ot === 'EXIT' || ot === 'CLOSE' || ot === 'TP' || ot === 'SL' || (Number(s.is_close) === 1 && ot !== 'REVERSE' && !(ot === 'ENTRY' && isNum(s.pnl_points)));
+    if (hold) {
+      const x1 = X(hold.idx), x2 = X(s.idx), bw = Math.max(4, x2 - x1);
+      const zCol = hold.side === 'BUY' ? P.pos : P.neg;
+      ctx.fillStyle = alpha(zCol, P.dark ? 0.16 : 0.10);
+      ctx.fillRect(x1, gy, bw, gh);
+      if (bw >= 62) txt(ctx, hold.side === 'BUY' ? 'LONG' : 'SHORT', x1 + bw / 2, gy + 24, { w: 800, size: 18, color: zCol, align: 'center' });
+      drawRuler(x1, x2, hold.px, s.px, s.pnl_points, zCol);
+      hold = null;
+    }
+    if (!isClose && (s.side === 'BUY' || s.side === 'SELL')) hold = s;
+  }
+  if (hold) {
+    const x1 = X(hold.idx), x2 = X(bars.length - 1), bw = Math.max(4, x2 - x1);
+    const zCol = hold.side === 'BUY' ? P.pos : P.neg;
+    ctx.fillStyle = alpha(zCol, P.dark ? 0.16 : 0.10);
+    ctx.fillRect(x1, gy, bw, gh);
+    if (bw >= 62) txt(ctx, hold.side === 'BUY' ? 'LONG' : 'SHORT', x1 + bw / 2, gy + 24, { w: 800, size: 18, color: zCol, align: 'center' });
+    const lastPx = livePrice && isNum(livePrice.price) ? Number(livePrice.price) : bars[bars.length - 1].c;
+    drawRuler(x1, x2, hold.px, lastPx, floatPts(hold.side, hold.px, lastPx), zCol);
+  }
+
+  // Đường giá VN30F1M
+  const isUp = bars[bars.length - 1].c >= (intraday.refPx ?? bars[0].o);
+  const lc = isUp ? P.pos : P.neg;
+  const line = new Path2D();
+  bars.forEach((b, i) => (i ? line.lineTo(X(i), Y(b.c)) : line.moveTo(X(i), Y(b.c))));
+  const area = new Path2D(line);
+  area.lineTo(X(bars.length - 1), gy + gh); area.lineTo(X(0), gy + gh); area.closePath();
+  const grad = ctx.createLinearGradient(0, gy, 0, gy + gh);
+  grad.addColorStop(0, alpha(lc, P.dark ? 0.28 : 0.18)); grad.addColorStop(1, alpha(lc, 0.01));
+  ctx.fillStyle = grad; ctx.fill(area);
+  ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = lc; ctx.stroke(line);
+
+  // Điểm vào/ra & nhãn giá
+  const placed = [];
+  sigs.forEach((s) => {
+    const cx = X(s.idx), cy = Y(s.px);
+    ctx.beginPath();
+    if (s.side === 'BUY') {
+      ctx.moveTo(cx, cy - 11); ctx.lineTo(cx - 10, cy + 8); ctx.lineTo(cx + 10, cy + 8);
+    } else if (s.side === 'SELL') {
+      ctx.moveTo(cx, cy + 11); ctx.lineTo(cx - 10, cy - 8); ctx.lineTo(cx + 10, cy - 8);
+    } else {
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    }
+    ctx.closePath();
+    const col = s.side === 'BUY' ? P.pos : s.side === 'SELL' ? P.neg : P.ink2;
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = P.surface; ctx.stroke();
+
+    const ly = s.side === 'BUY' ? Math.min(gy + gh - 8, cy + 28) : Math.max(gy + 22, cy - 18);
+    const lx = Math.max(gx + 36, Math.min(gx + gw - 36, cx));
+    if (!placed.some((p) => Math.abs(p.x - lx) < 82 && Math.abs(p.y - ly) < 22)) {
+      placed.push({ x: lx, y: ly });
+      txt(ctx, fmt(s.px, 1), lx, ly, { w: 700, size: 18, color: col, align: 'center' });
+    }
+  });
+
+  // Nhãn giờ trục X
+  const step = Math.max(1, Math.floor((bars.length - 1) / 4));
+  bars.forEach((b, i) => {
+    if (i !== 0 && i !== bars.length - 1 && i % step !== 0) return;
+    if (i !== bars.length - 1 && bars.length - 1 - i < step * 0.5) return;
+    const d = new Date(b.t * 1000);
+    const hm = vnNow(d).time;
+    const align = i === 0 ? 'left' : i === bars.length - 1 ? 'right' : 'center';
+    txt(ctx, hm, X(i), gy + gh + 32, { size: 19, color: P.muted, align });
+  });
+}
 
 // ---------- API vẽ (dùng chung cho hộp thoại và kiểm thử) ----------
 export function currentTheme() {
@@ -703,7 +882,7 @@ export async function openShare(opts) {
   segV.innerHTML = variants.list.map((v) => `<button type="button" data-v="${v.id}">${v.label}</button>`).join('');
   segV.parentElement.hidden = variants.list.length < 2;
   if (!d.open) d.showModal();
-  await fontsReady();
+  await Promise.all([fontsReady(), loadBrandLogo()]);
 
   let meta = null, file = null, token = 0;
   const draw = async () => {

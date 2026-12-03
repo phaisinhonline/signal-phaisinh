@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   bot: null, period: 'all', price: null, tab: 'signals', gran: 'day',
   allSignals: null, loadingSignals: false,
-  intradayDay: '', candleCache: Object.create(null),
+  intradayDay: '', candleCache: Object.create(null), intradayData: null,
 };
 
 const votes = createVoteClient((id, count) => {
@@ -77,7 +77,7 @@ function renderHead(b) {
   $('poster-btn').addEventListener('click', async () => {
     try {
       const { openShare } = await import('./share.js');
-      openShare({ kind: 'bot', bot: state.bot, period: state.period, price: state.price });
+      openShare({ kind: 'bot', bot: state.bot, period: state.period, price: state.price, intraday: state.intradayData });
     } catch { toast('Không mở được công cụ tạo ảnh. Vui lòng tải lại trang.'); }
   });
   $('share-btn').addEventListener('click', async () => {
@@ -353,9 +353,34 @@ async function renderIntradayChart() {
     tpslLines.push(`<line x1="${L}" x2="${W - R}" y1="${ys}" y2="${ys}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".75"/>`);
   }
 
-  // Vùng giữ vị thế LONG / SHORT (mảng nền phân biệt thời gian giữ lệnh) & đoạn nối lệnh đóng
+  // Vùng giữ vị thế LONG / SHORT + đường ngang giá vào/ra trong từng vùng + thước đo biên độ lãi/lỗ
   const zoneBands = [];
   const tradeSegs = [];
+  const drawZoneRuler = (x1, x2, p1, p2, pnlVal, zCol) => {
+    const y1 = y(p1), y2 = y(p2);
+    const segCol = isNum(pnlVal) ? (Number(pnlVal) >= 0 ? 'var(--pos)' : 'var(--neg)') : zCol;
+    // Đường ngang điểm vào & điểm ra chỉ nằm trong vùng giữ vị thế [x1..x2]
+    tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${zCol}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`);
+    if (Math.abs(y2 - y1) >= 2) {
+      tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y2.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${segCol}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`);
+    }
+    // Thước đo khoảng cách dọc giữa mở và đóng vị thế
+    const bw = x2 - x1;
+    if (bw >= 12) {
+      const rx = bw >= 28 ? (x1 + x2) / 2 : x2 - 4;
+      const topY = Math.min(y1, y2), botY = Math.max(y1, y2);
+      if (botY - topY >= 6) {
+        tradeSegs.push(`<line x1="${rx.toFixed(1)}" y1="${topY.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${botY.toFixed(1)}" stroke="${segCol}" stroke-width="1.6" opacity=".9"/>`);
+        tradeSegs.push(`<line x1="${(rx - 4).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(rx + 4).toFixed(1)}" y2="${topY.toFixed(1)}" stroke="${segCol}" stroke-width="1.6" opacity=".9"/>`);
+        tradeSegs.push(`<line x1="${(rx - 4).toFixed(1)}" y1="${botY.toFixed(1)}" x2="${(rx + 4).toFixed(1)}" y2="${botY.toFixed(1)}" stroke="${segCol}" stroke-width="1.6" opacity=".9"/>`);
+      }
+      if (isNum(pnlVal) && bw >= 26) {
+        const midY = (topY + botY) / 2 + 3.5;
+        tradeSegs.push(`<text x="${(rx + 6).toFixed(1)}" y="${midY.toFixed(1)}" font-size="10" font-weight="800" fill="${segCol}">${fmtSigned(pnlVal, 1)}</text>`);
+      }
+    }
+  };
+
   let activeHold = null;
   for (let i = 0; i < daySigs.length; i++) {
     const s = daySigs[i];
@@ -369,10 +394,7 @@ async function renderIntradayChart() {
       if (bw >= 34) {
         zoneBands.push(`<text x="${(x1 + bw / 2).toFixed(1)}" y="${T + 12}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${zCol}" opacity=".8">${activeHold.side === 'BUY' ? 'LONG' : 'SHORT'}</text>`);
       }
-      if (isNum(s.pnl_points)) {
-        const sc = Number(s.pnl_points) >= 0 ? 'var(--pos)' : 'var(--neg)';
-        tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y(activeHold.px).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y(s.px).toFixed(1)}" stroke="${sc}" stroke-width="2" stroke-dasharray="5 3" opacity=".85"/>`);
-      }
+      drawZoneRuler(x1, x2, activeHold.px, s.px, s.pnl_points, zCol);
       activeHold = null;
     }
     if (!isCloseOnly && (s.side === 'BUY' || s.side === 'SELL')) {
@@ -387,7 +409,11 @@ async function renderIntradayChart() {
     if (bw >= 34) {
       zoneBands.push(`<text x="${(x1 + bw / 2).toFixed(1)}" y="${T + 12}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${zCol}" opacity=".8">${activeHold.side === 'BUY' ? 'LONG' : 'SHORT'}</text>`);
     }
+    const lastPx = (dayStr === todayStr && state.price && isNum(state.price.price)) ? Number(state.price.price) : bars[bars.length - 1].c;
+    const fp = floatPts(activeHold.side, activeHold.px, lastPx);
+    drawZoneRuler(x1, x2, activeHold.px, lastPx, fp, zCol);
   }
+  state.intradayData = { dayStr, dayLabel: fmtDayLabel(dayStr, todayStr), bars, daySigs, refPx, openSide, openPos: pos };
 
   const placedLabels = [];
   const markers = daySigs.map((s) => {
