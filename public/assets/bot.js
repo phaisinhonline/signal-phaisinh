@@ -93,19 +93,28 @@ function renderPosition() {
   const box = $('pos-banner');
   if (!s) {
     box.innerHTML = `<div class="pos-banner"><div>${sideTag('')}</div><div><div class="lbl">Trạng thái</div><div>Đang đứng ngoài thị trường, chờ tín hiệu mới.</div></div><div class="t-muted" style="font-size:13px">${p.updated_at ? 'Cập nhật ' + fmtTime(p.updated_at) : ''}</div></div>`;
-    return;
+  } else {
+    const fp = floatPts(s, p.open_price, state.price && state.price.price);
+    box.innerHTML = `<div class="pos-banner ${s === 'BUY' ? 'long' : 'short'}">
+      <div>${sideTag(s)}</div>
+      <div class="grid">
+        <div><div class="lbl">Giá vào</div><div class="val num">${fmt(p.open_price)}</div></div>
+        <div><div class="lbl">Lãi/lỗ tạm</div><div class="val num ${tone(fp)}" id="pos-float">${fp === null ? '–' : fmtSigned(fp)}</div></div>
+        <div><div class="lbl">Chốt lời</div><div class="val num t-pos">${fmt(p.current_tp)}</div></div>
+        <div><div class="lbl">Cắt lỗ</div><div class="val num t-neg">${fmt(p.current_sl)}</div></div>
+      </div>
+      <div class="t-muted" style="font-size:13px">${p.open_time ? `Mở lúc ${fmtTime(p.open_time)} · ${fmtAgo(p.open_time)}` : ''}<br><span id="pos-money">${fp === null ? '' : fmtMoneyShort(fp) + '/HĐ'}</span></div>
+    </div>`;
   }
-  const fp = floatPts(s, p.open_price, state.price && state.price.price);
-  box.innerHTML = `<div class="pos-banner ${s === 'BUY' ? 'long' : 'short'}">
-    <div>${sideTag(s)}</div>
-    <div class="grid">
-      <div><div class="lbl">Giá vào</div><div class="val num">${fmt(p.open_price)}</div></div>
-      <div><div class="lbl">Lãi/lỗ tạm</div><div class="val num ${tone(fp)}" id="pos-float">${fp === null ? '–' : fmtSigned(fp)}</div></div>
-      <div><div class="lbl">Chốt lời</div><div class="val num t-pos">${fmt(p.current_tp)}</div></div>
-      <div><div class="lbl">Cắt lỗ</div><div class="val num t-neg">${fmt(p.current_sl)}</div></div>
-    </div>
-    <div class="t-muted" style="font-size:13px">${p.open_time ? `Mở lúc ${fmtTime(p.open_time)} · ${fmtAgo(p.open_time)}` : ''}<br><span id="pos-money">${fp === null ? '' : fmtMoneyShort(fp) + '/HĐ'}</span></div>
-  </div>`;
+  const hp = $('hero-perf');
+  if (hp) {
+    const all = (b.scores && b.scores.all) || {};
+    const t = Number(all.total_trades || 0);
+    hp.innerHTML = `
+      <div><div class="lbl">Lãi/lỗ từ đầu</div><div class="val ${tone(all.pnl_points)}">${t ? fmtSigned(all.pnl_points) + ' đm' : '–'}</div></div>
+      <div><div class="lbl">Tỷ lệ thắng</div><div class="val">${t ? fmtPct(all.win_rate) : '–'}</div></div>
+      <div><div class="lbl">Tổng lệnh</div><div class="val">${t || '0'}</div></div>`;
+  }
 }
 
 // ---------- Hiệu suất ----------

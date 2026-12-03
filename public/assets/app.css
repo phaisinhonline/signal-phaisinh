@@ -313,6 +313,15 @@ td.miss { color: var(--ink-faint); }
 .pos-banner .val { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; }
 .pos-banner .grid { display: flex; flex-wrap: wrap; gap: 8px 26px; }
 .pos-banner .grid > div { min-width: 90px; }
+.bot-hero-grid { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 22px 32px; align-items: start; }
+.bot-hero-main { min-width: 0; }
+.bot-hero .title, .bot-hero .deck { max-width: none; }
+.bot-hero-side { display: grid; gap: 12px; min-width: 0; }
+.bot-hero-side .pos-banner { margin-top: 0; grid-template-columns: 1fr; gap: 12px; }
+.hero-perf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--line-normal); background: var(--bg-surface); }
+.hero-perf > div { min-width: 0; }
+.hero-perf .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-muted); }
+.hero-perf .val { margin-top: 3px; font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .chart-box { position: relative; border-top: 1px solid var(--line-normal); border-bottom: 1px solid var(--line-normal); padding-block: 8px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart-empty { padding: 40px 0; text-align: center; color: var(--ink-muted); }
@@ -435,6 +444,7 @@ td.miss { color: var(--ink-faint); }
   .join, .fav-grid, .zalo-dir { grid-template-columns: 1fr; }
   .calc { grid-template-columns: 1fr 1fr; }
   .pos-banner { grid-template-columns: 1fr; }
+  .bot-hero-grid { grid-template-columns: 1fr; gap: 18px; }
   .zalo-card { grid-template-columns: 1fr; align-items: start; padding: 16px; }
   .zalo-cta { width: 100%; justify-content: center; }
 }

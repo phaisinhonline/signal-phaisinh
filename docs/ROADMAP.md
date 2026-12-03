@@ -29,7 +29,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | B2 | Ảnh OG động `/og/bot/{MÃ}.png` sinh tại Worker (Satori/resvg-wasm) với lãi/lỗ, tỷ lệ thắng | Xem trước liên kết đẹp khi dán link (bổ sung cho poster tải về). |
 | B6 | Kỳ "Quý" cho bảng xếp hạng và poster | API hiện trả về toàn số 0 với `period=quarterly`; cần thêm kỳ quý trong `server.py` rồi thêm nút "Quý" vào `.seg` và `PERIOD_LABEL`. |
 | B7 | Đo lượt quét QR / lượt chia sẻ (Cloudflare Web Analytics theo `?src=qr`, đếm bấm nút poster) | Biết poster nào kéo người xem về nhiều nhất để tối ưu. |
-| B8 | ~~Tổng kết phiên tự động lúc 15:00 gửi nhóm Zalo~~ **Đã làm 03/12/2026 (bản chữ):** `trade_bots.py` (`get_daily_summary_targets`) + `server.py` (`bot_daily_summary_scheduler_loop` chạy 15:00 T2–T6, kèm `/api/v1/bots/daily-summary/preview` và `/send`). Còn lại: tùy chọn đính kèm ảnh poster tổng kết 1080×1920. | Nội dung định kỳ lan tỏa không cần người dùng bấm. |
+| B8 | ~~Poster "Tổng kết phiên" tự sinh lúc 15:00 và đăng sẵn lên nhóm Zalo/bantin~~ **Đã làm 03/12/2026:** `bot_poster.py` (Pillow 1080×1920) + `trade_bots.py` + `server.py` (`bot_daily_summary_scheduler_loop` chạy 15:00 T2–T6 gửi text + ảnh poster vào nhóm Zalo từng bot, nhóm Zalo chung & kênh Telegram chung) + bảng điều khiển trong `cms_html.py`. | Nội dung định kỳ lan tỏa không cần người dùng bấm. |
 | B3 | Nhúng widget `<iframe>`/script "Top 5 bot hôm nay" cho phaisinh.online và bantin | Đồng bộ hệ sinh thái, kéo traffic chéo. |
 | B4 | Bản tổng kết cuối phiên tự động (15:00) đăng bantin + Telegram, có link về signal | Nội dung định kỳ không tốn công. |
 | B5 | Thêm "Bot tín hiệu" vào eco-bar/menu của phaisinh.online và oi | Liên kết nội bộ, SEO. |
