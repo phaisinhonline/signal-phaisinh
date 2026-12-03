@@ -1,11 +1,22 @@
 import {
-  api, priceFeed, initTheme, toast, marketSession, POINT_VALUE,
+  api, priceFeed, initTheme, initQuickSearch, createVoteClient, toast, marketSession, POINT_VALUE,
   fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum, safeUrl,
-  sideOf, sideTag, floatPts, PERIOD_LABEL,
+  sideOf, sideTag, floatPts, PERIOD_LABEL, parseVnTime,
 } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { bot: null, period: 'all', price: null };
+const state = { bot: null, period: 'all', price: null, tab: 'signals', gran: 'day', allSignals: null, loadingSignals: false };
+
+const votes = createVoteClient((id, count) => {
+  if (!state.bot || id !== String(state.bot.bot_id || '').toUpperCase()) return;
+  const btn = $('vote-btn');
+  if (!btn) return;
+  btn.classList.toggle('has-votes', count > 0);
+  const num = $('vote-count');
+  if (num) num.textContent = new Intl.NumberFormat('vi-VN').format(count);
+});
+
+const GRAN_LABEL = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' };
 
 const ACTION = { ENTRY: 'Vào lệnh', EXIT: 'Thoát lệnh', CLOSE: 'Đóng lệnh', TP: 'Chốt lời', SL: 'Cắt lỗ', REVERSE: 'Đảo chiều' };
 const REASON = { EOD_ATC: 'Đóng cuối phiên 14:28', TP: 'Chạm chốt lời', SL: 'Chạm cắt lỗ', REVERSE: 'Đảo chiều' };
@@ -46,10 +57,19 @@ function renderHead(b) {
   const zalo = safeUrl(b.zalo_link);
   $('bot-actions').innerHTML = `
     ${zalo ? `<a class="cta" href="${esc(zalo)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg> Tham gia nhóm Zalo ↗</a>` : ''}
+    <button type="button" class="vote-btn ${votes.get(b.bot_id) > 0 ? 'has-votes' : ''}" id="vote-btn" title="Bình chọn bot yêu thích (không giới hạn số lần)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.5-9.1C1 8.1 3 4.5 6.8 4.5c2.1 0 3.9 1.1 5.2 2.8 1.3-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8.1 21.5 11.4c-2 4.4-9.5 9.1-9.5 9.1z"/></svg> Yêu thích · <span id="vote-count" class="num">${new Intl.NumberFormat('vi-VN').format(votes.get(b.bot_id))}</span></button>
     <button type="button" class="btn-outline poster-btn" id="poster-btn" aria-haspopup="dialog" title="Tải ảnh hiệu suất, nhật ký lệnh để chia sẻ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m21 16-5-5-9 9"/></svg> Tải ảnh</button>
     ${post ? `<a class="btn-outline" href="${esc(post)}" target="_blank" rel="noopener">Bài giới thiệu chiến lược ↗</a>` : ''}
     ${drive ? `<a class="btn-ghost" href="${esc(drive)}" target="_blank" rel="noopener nofollow">Tải script ${b.platform === 'amibroker' ? 'AFL' : 'Pine'} ↗</a>` : ''}
     <button type="button" class="btn-ghost" id="share-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> Sao chép liên kết</button>`;
+  $('vote-btn').addEventListener('click', () => {
+    votes.vote(b.bot_id);
+    const btn = $('vote-btn');
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+    setTimeout(() => btn.classList.remove('pop'), 180);
+  });
   $('poster-btn').addEventListener('click', async () => {
     try {
       const { openShare } = await import('./share.js');
@@ -158,7 +178,9 @@ function actionLabel(s) {
 }
 function renderSignals() {
   const sigs = state.bot.signals || [];
-  $('sig-count').textContent = sigs.length ? `(${sigs.length} gần nhất)` : '';
+  if (state.tab === 'signals') {
+    $('h-sig').innerHTML = `Nhật ký lệnh <span class="count" id="sig-count">${sigs.length ? `(${sigs.length} gần nhất)` : ''}</span>`;
+  }
   if (!sigs.length) { $('sig-body').innerHTML = '<tr><td colspan="8" class="miss">Bot chưa gửi tín hiệu nào.</td></tr>'; return; }
   $('sig-body').innerHTML = sigs.map((s) => {
     let side = sideOf(s.side);
@@ -188,15 +210,234 @@ function renderSignals() {
 }
 
 function exportCsv() {
-  const b = state.bot, sigs = b.signals || [];
-  if (!sigs.length) { toast('Chưa có lệnh để xuất.'); return; }
+  const b = state.bot;
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  if (state.tab === 'pnl') {
+    const { desc } = groupPnlByPeriod(state.allSignals || b.signals || [], state.gran);
+    if (!desc.length) { toast('Chưa có dữ liệu lãi/lỗ để xuất.'); return; }
+    const head = ['Mã bot', 'Tên bot', 'Kỳ', 'Số lệnh', 'Thắng', 'Thua', 'Tỷ lệ thắng (%)', 'Lãi/lỗ (điểm)', 'Lãi/lỗ (đ/HĐ)', 'Lũy kế (điểm)'];
+    const rows = desc.map((r) => [
+      b.bot_id, b.name, r.label, r.trades, r.wins, r.losses,
+      r.trades ? ((r.wins / r.trades) * 100).toFixed(1) : '0.0',
+      r.pnl, Math.round(r.pnl * POINT_VALUE), r.cum,
+    ].map(q).join(','));
+    const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `lai-lo-${state.gran}-${b.bot_id}-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return;
+  }
+  const sigs = b.signals || [];
+  if (!sigs.length) { toast('Chưa có lệnh để xuất.'); return; }
   const head = ['Mã bot', 'Tên bot', 'Thời gian', 'Hành động', 'Hướng', 'Giá', 'Chốt lời', 'Cắt lỗ', 'Lý do', 'Lãi/lỗ (điểm)', 'Lãi/lỗ (đ/HĐ)'];
   const rows = sigs.map((s) => [b.bot_id, b.name, s.created_at, actionLabel(s), sideOf(s.side), s.price, s.tp, s.sl, s.exit_reason || s.comment, s.pnl_points, isNum(s.pnl_points) ? Math.round(s.pnl_points * POINT_VALUE) : ''].map(q).join(','));
-  const blob = new Blob(['﻿' + [head.map(q).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `nhat-ky-lenh-${b.bot_id}-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------- Lãi/lỗ theo kỳ (ngày / tuần / tháng / năm) ----------
+const vnDateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' });
+const round2 = (v) => (Math.abs(v) < 1e-9 ? 0 : Math.round(v * 100) / 100);
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function periodMeta(d, gran) {
+  const parts = Object.fromEntries(vnDateFmt.formatToParts(d).map((p) => [p.type, p.value]));
+  const y = parts.year, m = parts.month, day = parts.day;
+  if (gran === 'day') return { key: `${y}-${m}-${day}`, label: `${day}/${m}/${y}`, shortLabel: `${day}/${m}` };
+  if (gran === 'month') return { key: `${y}-${m}`, label: `Tháng ${m}/${y}`, shortLabel: `${m}/${y}` };
+  if (gran === 'year') return { key: y, label: `Năm ${y}`, shortLabel: y };
+  const utc = Date.UTC(Number(y), Number(m) - 1, Number(day));
+  const dow = (new Date(utc).getUTCDay() + 6) % 7;
+  const mon = new Date(utc - dow * 86400000);
+  const sun = new Date(mon.getTime() + 6 * 86400000);
+  const thu = new Date(mon.getTime() + 3 * 86400000);
+  const isoYear = thu.getUTCFullYear();
+  const weekNo = Math.ceil((((thu.getTime() - Date.UTC(isoYear, 0, 1)) / 86400000) + 1) / 7);
+  const monS = `${pad2(mon.getUTCDate())}/${pad2(mon.getUTCMonth() + 1)}`;
+  const sunS = `${pad2(sun.getUTCDate())}/${pad2(sun.getUTCMonth() + 1)}/${sun.getUTCFullYear()}`;
+  return { key: `${isoYear}-W${pad2(weekNo)}`, label: `Tuần ${weekNo} (${monS} – ${sunS})`, shortLabel: `T${weekNo} (${monS})` };
+}
+
+function groupPnlByPeriod(signals, gran) {
+  const map = new Map();
+  for (const s of signals || []) {
+    if (!isNum(s.pnl_points)) continue;
+    const d = parseVnTime(s.created_at || s.order_time);
+    if (!d) continue;
+    const pnl = Number(s.pnl_points);
+    const meta = periodMeta(d, gran);
+    let row = map.get(meta.key);
+    if (!row) { row = { ...meta, trades: 0, wins: 0, losses: 0, pnl: 0, cum: 0 }; map.set(meta.key, row); }
+    row.trades += 1;
+    if (pnl > 0) row.wins += 1;
+    else if (pnl < 0) row.losses += 1;
+    row.pnl += pnl;
+  }
+  const asc = [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+  let cum = 0, trades = 0, wins = 0, losses = 0;
+  for (const r of asc) {
+    r.pnl = round2(r.pnl);
+    cum = round2(cum + r.pnl);
+    r.cum = cum;
+    trades += r.trades;
+    wins += r.wins;
+    losses += r.losses;
+  }
+  return { asc, desc: [...asc].reverse(), total: { trades, wins, losses, pnl: cum } };
+}
+
+function renderPnlChart(asc) {
+  const box = $('pnl-chart'), tip = $('pnl-tip');
+  if (!asc.length) {
+    box.innerHTML = '<div class="chart-empty">Chưa có lệnh đóng để thống kê lãi/lỗ theo kỳ.</div>';
+    return;
+  }
+  const W = 900, H = 220, L = 48, R = 12, T = 16, B = 28;
+  let min = Math.min(0, ...asc.map((d) => d.pnl));
+  let max = Math.max(0, ...asc.map((d) => d.pnl));
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.1;
+  min = Math.min(0, min - pad);
+  max = Math.max(0, max + pad);
+  const y = (v) => T + (1 - (v - min) / (max - min)) * (H - T - B);
+  const y0 = y(0);
+  const plotW = W - L - R;
+  const slot = plotW / asc.length;
+  const bw = Math.min(44, Math.max(4, slot * 0.64));
+
+  const ticks = 4, grid = [];
+  for (let k = 0; k <= ticks; k++) {
+    const v = min + ((max - min) * k) / ticks;
+    grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line-normal)"/><text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--ink-muted)">${fmt(v, 1)}</text>`);
+  }
+  const bars = asc.map((d, i) => {
+    const cx = L + slot * (i + 0.5);
+    const x = cx - bw / 2;
+    const yv = y(d.pnl);
+    const top = Math.min(y0, yv);
+    const h = Math.max(2, Math.abs(yv - y0));
+    const fill = d.pnl >= 0 ? 'var(--pos)' : 'var(--neg)';
+    return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${fill}" opacity=".88"/>`;
+  }).join('');
+
+  const labelStep = Math.max(1, Math.ceil(asc.length / 6));
+  const xLabels = asc.map((d, i) => {
+    if (i !== 0 && i !== asc.length - 1 && i % labelStep !== 0) return '';
+    if (i !== asc.length - 1 && asc.length - 1 - i < labelStep * 0.5) return '';
+    const cx = L + slot * (i + 0.5);
+    const anchor = i === 0 ? 'start' : i === asc.length - 1 ? 'end' : 'middle';
+    const lx = i === 0 ? Math.max(L, cx - bw / 2) : i === asc.length - 1 ? Math.min(W - R, cx + bw / 2) : cx;
+    return `<text x="${lx.toFixed(1)}" y="${H - 6}" font-size="11" text-anchor="${anchor}" fill="var(--ink-muted)">${esc(d.shortLabel)}</text>`;
+  }).join('');
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ lãi/lỗ theo ${GRAN_LABEL[state.gran]}">
+    ${grid.join('')}
+    <line x1="${L}" x2="${W - R}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--line-strong)"/>
+    ${bars}
+    ${xLabels}
+    <rect id="pnl-hi" x="0" y="${T}" width="${slot.toFixed(1)}" height="${H - T - B}" fill="var(--ink-primary)" opacity="0" pointer-events="none"/>
+  </svg>`;
+
+  const svg = box.querySelector('svg');
+  const hi = svg.querySelector('#pnl-hi');
+  const move = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((ev.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(asc.length - 1, Math.floor((px - L) / slot)));
+    const d = asc[i];
+    hi.setAttribute('x', (L + slot * i).toFixed(1));
+    hi.setAttribute('opacity', '0.06');
+    const wr = d.trades ? fmtPct((d.wins / d.trades) * 100) : '–';
+    tip.innerHTML = `<b>${esc(d.label)}</b>Lãi/lỗ: <span class="${tone(d.pnl)}">${fmtSigned(d.pnl)}</span> điểm (${fmtMoneyShort(d.pnl)})<br>${d.trades} lệnh · ${d.wins}T / ${d.losses}B (${wr})`;
+    const left = ((L + slot * (i + 0.5)) / W) * r.width;
+    tip.style.left = `${Math.min(r.width - 190, Math.max(0, left + 10))}px`;
+    tip.style.top = `${Math.max(4, (y(Math.max(0, d.pnl)) / H) * r.height - 10)}px`;
+    tip.classList.add('on');
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); hi.setAttribute('opacity', '0'); });
+}
+
+function renderPnlTab() {
+  if (state.tab !== 'pnl') return;
+  if (state.loadingSignals && !state.allSignals) {
+    $('h-sig').innerHTML = 'Lãi/lỗ theo kỳ <span class="count" id="sig-count"></span>';
+    $('pnl-chart').innerHTML = '<div class="chart-empty">Đang tải lịch sử lệnh…</div>';
+    $('pnl-body').innerHTML = '<tr><td colspan="7" class="miss">Đang tải…</td></tr>';
+    $('pnl-foot').innerHTML = '';
+    $('pnl-note').textContent = '';
+    return;
+  }
+  const source = state.allSignals || state.bot.signals || [];
+  const { asc, desc, total } = groupPnlByPeriod(source, state.gran);
+  $('h-sig').innerHTML = `Lãi/lỗ theo kỳ <span class="count" id="sig-count">${desc.length ? `(${desc.length} ${GRAN_LABEL[state.gran]})` : ''}</span>`;
+  renderPnlChart(asc);
+  if (!desc.length) {
+    $('pnl-body').innerHTML = '<tr><td colspan="7" class="miss">Chưa có lệnh đóng nào.</td></tr>';
+    $('pnl-foot').innerHTML = '';
+    $('pnl-note').textContent = '';
+    return;
+  }
+  $('pnl-body').innerHTML = desc.map((r) => {
+    const wr = r.trades ? fmtPct((r.wins / r.trades) * 100) : '–';
+    return `<tr>
+      <td>${esc(r.label)}</td>
+      <td>${r.trades}</td>
+      <td><span class="t-pos">${r.wins}</span> / <span class="t-neg">${r.losses}</span></td>
+      <td>${wr}</td>
+      <td class="${tone(r.pnl)}"><b>${fmtSigned(r.pnl)}</b></td>
+      <td class="${tone(r.pnl)}">${fmtMoneyShort(r.pnl)}</td>
+      <td class="${tone(r.cum)}">${fmtSigned(r.cum)}</td>
+    </tr>`;
+  }).join('');
+  const totalWr = total.trades ? fmtPct((total.wins / total.trades) * 100) : '–';
+  $('pnl-foot').innerHTML = `<tr>
+    <td>Tổng (${desc.length} ${GRAN_LABEL[state.gran]})</td>
+    <td>${total.trades}</td>
+    <td><span class="t-pos">${total.wins}</span> / <span class="t-neg">${total.losses}</span></td>
+    <td>${totalWr}</td>
+    <td class="${tone(total.pnl)}">${fmtSigned(total.pnl)}</td>
+    <td class="${tone(total.pnl)}">${fmtMoneyShort(total.pnl)}</td>
+    <td class="${tone(total.pnl)}">${fmtSigned(total.pnl)}</td>
+  </tr>`;
+  const allTotal = Number((((state.bot.scores || {}).all || {}).total_trades) || 0);
+  $('pnl-note').textContent = allTotal > total.trades
+    ? `Tổng hợp từ ${total.trades} lệnh đóng gần nhất có ghi nhận trên hệ thống (trên tổng ${allTotal} lệnh).`
+    : `Tổng hợp từ ${total.trades} lệnh đã đóng · 1 điểm VN30F1M = 100.000 đ/hợp đồng.`;
+}
+
+async function ensureAllSignals() {
+  if (state.allSignals || state.loadingSignals) return;
+  state.loadingSignals = true;
+  renderPnlTab();
+  try {
+    const j = await api(`/api/v1/bots/${encodeURIComponent(state.bot.bot_id)}/signals?limit=1000`);
+    if (j && j.ok && Array.isArray(j.signals)) state.allSignals = j.signals;
+  } catch {
+    /* dùng tạm danh sách 50 lệnh gần nhất nếu API /signals lỗi */
+  } finally {
+    state.loadingSignals = false;
+    renderPnlTab();
+  }
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  const isPnl = tab === 'pnl';
+  document.querySelectorAll('#log-tabs [role="tab"]').forEach((b) => {
+    b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  });
+  $('panel-signals').hidden = isPnl;
+  $('panel-pnl').hidden = !isPnl;
+  $('pnl-gran-seg').hidden = !isPnl;
+  if (isPnl) {
+    if (!state.allSignals) ensureAllSignals();
+    else renderPnlTab();
+  } else {
+    renderSignals();
+  }
 }
 
 function renderZaloCard(b) {
@@ -283,13 +524,25 @@ function onFeedState(s) {
 async function refresh() {
   try {
     const j = await api(`/api/v1/bots/${encodeURIComponent(state.bot.bot_id)}`);
-    if (j.ok && j.bot) { state.bot = j.bot; renderPosition(); renderKpis(); renderSignals(); renderZaloCard(state.bot); }
+    if (j.ok && j.bot) {
+      state.bot = j.bot;
+      renderPosition();
+      renderKpis();
+      renderSignals();
+      renderZaloCard(state.bot);
+      if (state.allSignals) {
+        const js = await api(`/api/v1/bots/${encodeURIComponent(state.bot.bot_id)}/signals?limit=1000`);
+        if (js && js.ok && Array.isArray(js.signals)) state.allSignals = js.signals;
+      }
+      if (state.tab === 'pnl') renderPnlTab();
+    }
   } catch { /* giữ dữ liệu cũ */ }
   setTimeout(refresh, !document.hidden && marketSession().open ? 20000 : 120000);
 }
 
 async function init() {
   initTheme();
+  initQuickSearch();
   try {
     state.bot = await loadBot();
   } catch (e) {
@@ -315,8 +568,19 @@ async function init() {
   renderSignals();
   renderZaloCard(state.bot);
   initCalc();
+  document.querySelectorAll('#log-tabs [role="tab"]').forEach((btn) => {
+    btn.addEventListener('click', () => setTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('#pnl-gran-seg button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.gran = btn.dataset.gran;
+      document.querySelectorAll('#pnl-gran-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+      renderPnlTab();
+    });
+  });
   $('csv-btn').addEventListener('click', exportCsv);
   priceFeed(onPrice, onFeedState);
+  votes.loadAll();
   setTimeout(refresh, 20000);
 }
 

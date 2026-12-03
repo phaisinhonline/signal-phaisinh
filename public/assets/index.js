@@ -1,5 +1,5 @@
 import {
-  api, priceFeed, initTheme, initSound, chime, toast, marketSession,
+  api, priceFeed, initTheme, initSound, initQuickSearch, createVoteClient, chime, toast, marketSession,
   fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum,
   sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL, MIN_TRADES, rankBots,
 } from './common.js';
@@ -72,6 +72,7 @@ function notifyChanges(bots) {
 function render() {
   renderSummary();
   renderOpen();
+  renderTopBots();
   renderLeaderboard();
 }
 
@@ -104,6 +105,7 @@ function renderSummary() {
     ? ` Hiện <b class="t-pos">${longs} bot giữ Long</b> và <b class="t-neg">${shorts} bot giữ Short</b>.`
     : ' Hiện không bot nào giữ vị thế.';
   $('deck').innerHTML = s;
+  if (!$('k-open')) return;
 
   // KPI 1: vị thế đang mở
   $('k-open').textContent = String(longs + shorts);
@@ -146,6 +148,7 @@ function floatHtml(b) {
 
 function renderOpen() {
   const box = $('open-list');
+  if (!box) return;
   const list = state.bots.filter(isOpen).sort((a, b) => String(b.open_time || '').localeCompare(String(a.open_time || '')));
   $('open-count').textContent = list.length ? `(${list.length})` : '';
   if (!state.bots.length) { box.innerHTML = `<div class="empty">${state.error ? esc(state.error) : '<span class="sk"></span>'}</div>`; return; }
@@ -185,10 +188,60 @@ const SORTERS = {
   pf: (b) => Number(b.profit_factor || 0),
   dd: (b) => -Number(b.max_drawdown || 0),
   pos: (b) => ({ BUY: 2, SELL: 1, FLAT: 0 }[posKey(b)]),
+  votes: (b) => votes.get(b.bot_id),
 };
+
+const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.5-9.1C1 8.1 3 4.5 6.8 4.5c2.1 0 3.9 1.1 5.2 2.8 1.3-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8.1 21.5 11.4c-2 4.4-9.5 9.1-9.5 9.1z"/></svg>';
+
+function updateVoteEls(id, count) {
+  document.querySelectorAll(`[data-vote="${CSS.escape(id)}"]`).forEach((btn) => {
+    btn.classList.toggle('has-votes', count > 0);
+    const num = btn.querySelector('.v-num');
+    if (num) num.textContent = new Intl.NumberFormat('vi-VN').format(count);
+  });
+}
+
+const votes = createVoteClient(updateVoteEls);
+
+function lbRowHtml(b, rank) {
+  const s = sideOf(b.current_side);
+  const trades = Number(b.total_trades || 0);
+  const wr = Number(b.win_rate || 0);
+  const posHtml = s
+    ? `${sideTag(s)} <span class="sub num">từ ${fmt(b.open_price)} · <span data-float="${esc(b.bot_id)}">${floatHtml(b)}</span></span>`
+    : '<span class="t-faint">Đứng ngoài</span>';
+  return `<div class="lb-row" role="row">
+    <div class="rank ${rank <= 3 ? 'top' : ''}" role="cell">${rank}</div>
+    ${botCell(b, s).replace('class="bot-cell"', 'class="bot-cell" role="cell"')}
+    <div class="pos-col" role="cell" data-lbl="Vị thế">${posHtml}</div>
+    <div class="r c-pnl" role="cell" data-lbl="Lãi/lỗ"><span class="big num ${tone(b.pnl_points)}">${fmtSigned(b.pnl_points)}</span><span class="sub">${trades ? fmtMoneyShort(b.pnl_points) + '/HĐ' : 'chưa đóng lệnh'}</span></div>
+    <div class="r c-wr" role="cell" data-lbl="Tỷ lệ thắng"><span class="big num">${trades ? fmtPct(wr) : '–'}</span><span class="sub">${trades ? `<span class="wr" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, wr))}%"></i></span> ${b.win_count || 0}/${trades} lệnh` : ''}${trades && trades < MIN_TRADES ? ' · <span class="chip warn sm">mẫu nhỏ</span>' : ''}</span></div>
+    <div class="r c-pf num" role="cell" data-lbl="PF">${Number(b.profit_factor) > 0 ? fmt(b.profit_factor, 2) : '–'}</div>
+    <div class="r c-dd num ${Number(b.max_drawdown) > 0 ? 't-neg' : ''}" role="cell" data-lbl="Sụt giảm">${Number(b.max_drawdown) > 0 ? fmtSigned(-b.max_drawdown) : '–'}</div>
+    <div class="r c-vote" role="cell"><button type="button" class="vote-btn sm ${votes.get(b.bot_id) > 0 ? 'has-votes' : ''}" data-vote="${esc(b.bot_id)}" aria-label="Bình chọn ${esc(b.name)}" title="Bình chọn bot yêu thích">${HEART_SVG}<span class="v-num num">${new Intl.NumberFormat('vi-VN').format(votes.get(b.bot_id))}</span></button></div>
+    <div class="r spark-cell" role="cell">${sparkSvg(b.sparkline)}</div>
+  </div>`;
+}
+
+function renderTopBots() {
+  const box = $('top-list');
+  if (!box) return;
+  if (!state.bots.length) {
+    box.innerHTML = `<div class="empty">${state.error ? esc(state.error) : '<span class="sk"></span> Đang tải…'}</div>`;
+    return;
+  }
+  const active = state.bots.filter((b) => hasTrades(b) || isOpen(b));
+  const top = active.slice(0, 5);
+  if (!top.length) {
+    box.innerHTML = `<div class="empty"><b>${PERIOD_LABEL[state.period]} chưa có bot nào giao dịch.</b> Xem kỳ "Tuần" hoặc "Tất cả" trên <a href="/xep-hang">Bảng xếp hạng</a>.</div>`;
+    return;
+  }
+  box.innerHTML = top.map((b, i) => lbRowHtml(b, i + 1)).join('');
+}
 
 function renderLeaderboard() {
   const body = $('lb-body');
+  if (!body) return;
   const q = state.q.trim().toLowerCase();
   const match = (b) => !q || String(b.name).toLowerCase().includes(q) || String(b.bot_id).toLowerCase().includes(q);
   const active = state.bots.filter((b) => hasTrades(b) || isOpen(b));
@@ -212,25 +265,7 @@ function renderLeaderboard() {
       ? '<div class="empty"><b>Không có bot phù hợp bộ lọc.</b> Thử bỏ bớt điều kiện lọc hoặc từ khóa tìm kiếm.</div>'
       : `<div class="empty"><b>${PERIOD_LABEL[state.period]} chưa có bot nào giao dịch.</b> Xem kỳ "Tuần" hoặc "Tất cả" để so sánh hiệu suất.</div>`;
   } else {
-    body.innerHTML = rows.map((b) => {
-      const rank = rankOf.get(b.bot_id);
-      const s = sideOf(b.current_side);
-      const trades = Number(b.total_trades || 0);
-      const wr = Number(b.win_rate || 0);
-      const posHtml = s
-        ? `${sideTag(s)} <span class="sub num">từ ${fmt(b.open_price)} · <span data-float="${esc(b.bot_id)}">${floatHtml(b)}</span></span>`
-        : '<span class="t-faint">Đứng ngoài</span>';
-      return `<div class="lb-row" role="row">
-        <div class="rank ${rank <= 3 ? 'top' : ''}" role="cell">${rank}</div>
-        ${botCell(b, s).replace('class="bot-cell"', 'class="bot-cell" role="cell"')}
-        <div class="pos-col" role="cell" data-lbl="Vị thế">${posHtml}</div>
-        <div class="r c-pnl" role="cell" data-lbl="Lãi/lỗ"><span class="big num ${tone(b.pnl_points)}">${fmtSigned(b.pnl_points)}</span><span class="sub">${trades ? fmtMoneyShort(b.pnl_points) + '/HĐ' : 'chưa đóng lệnh'}</span></div>
-        <div class="r c-wr" role="cell" data-lbl="Tỷ lệ thắng"><span class="big num">${trades ? fmtPct(wr) : '–'}</span><span class="sub">${trades ? `<span class="wr" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, wr))}%"></i></span> ${b.win_count || 0}/${trades} lệnh` : ''}${trades && trades < MIN_TRADES ? ' · <span class="chip warn sm">mẫu nhỏ</span>' : ''}</span></div>
-        <div class="r c-pf num" role="cell" data-lbl="PF">${Number(b.profit_factor) > 0 ? fmt(b.profit_factor, 2) : '–'}</div>
-        <div class="r c-dd num ${Number(b.max_drawdown) > 0 ? 't-neg' : ''}" role="cell" data-lbl="Sụt giảm">${Number(b.max_drawdown) > 0 ? fmtSigned(-b.max_drawdown) : '–'}</div>
-        <div class="r spark-cell" role="cell">${sparkSvg(b.sparkline)}</div>
-      </div>`;
-    }).join('');
+    body.innerHTML = rows.map((b) => lbRowHtml(b, rankOf.get(b.bot_id))).join('');
   }
 
   // Bot chưa có giao dịch trong kỳ
@@ -308,6 +343,7 @@ async function openPoster() {
 function init() {
   initTheme();
   initSound();
+  initQuickSearch(() => state.bots);
   $('poster-btn').title = POSTER_LABEL[state.period];
   $('poster-btn').addEventListener('click', openPoster);
   document.querySelectorAll('#period-seg button').forEach((b) => {
@@ -321,8 +357,8 @@ function init() {
     renderLeaderboard();
   }));
   let qt;
-  $('q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderLeaderboard(); }, 120); });
-  $('min-trades').addEventListener('change', (e) => { state.minTrades = e.target.checked; renderLeaderboard(); });
+  if ($('q')) $('q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderLeaderboard(); }, 120); });
+  if ($('min-trades')) $('min-trades').addEventListener('change', (e) => { state.minTrades = e.target.checked; renderLeaderboard(); });
   document.querySelectorAll('.lb-row.head button[data-sort]').forEach((btn) => btn.addEventListener('click', () => {
     const k = btn.dataset.sort;
     if (!state.sort || state.sort.key !== k) state.sort = { key: k, dir: 'desc' };
@@ -335,6 +371,18 @@ function init() {
   $('feed-status').textContent = 'Đang kết nối';
   $('feed-status').className = 'status';
   priceFeed(onPrice, onFeedState);
+  votes.loadAll();
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-vote]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    votes.vote(btn.dataset.vote);
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+    setTimeout(() => btn.classList.remove('pop'), 180);
+  });
   load();
 }
 

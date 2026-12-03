@@ -231,3 +231,127 @@ export function initials(bot) {
   return m ? m[1] : id.slice(0, 3);
 }
 export const PERIOD_LABEL = { daily: 'Hôm nay', weekly: 'Tuần này', monthly: 'Tháng này', all: 'Từ đầu' };
+
+// ---------- Tìm kiếm bot nhanh trên header ----------
+export function initQuickSearch(getBots) {
+  const btn = document.getElementById('search-btn');
+  if (!btn) return;
+  let dlg = null, cache = null, loading = false;
+
+  const renderList = (q = '') => {
+    const list = dlg.querySelector('.search-dlg-list');
+    const items = (typeof getBots === 'function' && getBots()?.length) ? getBots() : cache;
+    if (loading && !items) { list.innerHTML = '<div class="search-dlg-empty">Đang tải danh sách bot…</div>'; return; }
+    if (!items || !items.length) { list.innerHTML = '<div class="search-dlg-empty">Chưa có dữ liệu bot.</div>'; return; }
+    const kw = q.trim().toLowerCase();
+    const matched = kw
+      ? items.filter((b) => String(b.name || '').toLowerCase().includes(kw) || String(b.bot_id || '').toLowerCase().includes(kw))
+      : items.slice(0, 12);
+    if (!matched.length) { list.innerHTML = '<div class="search-dlg-empty">Không tìm thấy bot phù hợp.</div>'; return; }
+    list.innerHTML = matched.slice(0, 20).map((b) => {
+      const s = sideOf(b.current_side);
+      const tag = s ? sideTag(s) : '<span class="t-faint" style="font-size:12px">Đứng ngoài</span>';
+      return `<a class="search-dlg-item" href="/bot/${encodeURIComponent(b.bot_id)}">
+        <div><b>${esc(b.name)}</b><span><span class="mono">${esc(b.bot_id)}</span>${b.timeframe ? ' · ' + esc(b.timeframe) : ''}</span></div>
+        ${tag}
+      </a>`;
+    }).join('');
+  };
+
+  btn.addEventListener('click', async () => {
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.className = 'search-dlg';
+      dlg.setAttribute('aria-label', 'Tìm kiếm bot');
+      dlg.innerHTML = `<div class="search-dlg-head">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" placeholder="Tìm theo tên hoặc mã bot…" autocomplete="off">
+        <button type="button" class="icon-btn" aria-label="Đóng" style="width:32px;height:32px">×</button>
+      </div><div class="search-dlg-list"></div>`;
+      document.body.appendChild(dlg);
+      const input = dlg.querySelector('input');
+      dlg.querySelector('button').addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      input.addEventListener('input', () => renderList(input.value));
+    }
+    const input = dlg.querySelector('input');
+    input.value = '';
+    dlg.showModal();
+    input.focus();
+    renderList();
+    if (!(typeof getBots === 'function' && getBots()?.length) && !cache && !loading) {
+      loading = true;
+      renderList();
+      try {
+        const j = await api('/api/v1/bots?platform=tradingview');
+        if (j && j.ok && Array.isArray(j.bots)) cache = j.bots;
+      } catch { /* bỏ qua nếu lỗi */ }
+      loading = false;
+      renderList(input.value);
+    }
+  });
+}
+
+// ---------- Bình chọn bot yêu thích (Cloudflare D1, gom nhịp bấm) ----------
+export function createVoteClient(onUpdate) {
+  const counts = Object.create(null);
+  const pending = Object.create(null);
+  const timers = Object.create(null);
+
+  const flush = async (id, keepalive = false) => {
+    clearTimeout(timers[id]);
+    delete timers[id];
+    const n = pending[id] || 0;
+    if (!n) return;
+    pending[id] = 0;
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/bots/${encodeURIComponent(id)}/vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ count: n }),
+        keepalive,
+      });
+      if (res.ok) {
+        const j = await res.json();
+        if (j && j.ok && isNum(j.votes)) {
+          counts[id] = Math.max(Number(j.votes), (counts[id] || 0));
+          if (!pending[id]) counts[id] = Number(j.votes);
+          if (onUpdate) onUpdate(id, counts[id]);
+        }
+      }
+    } catch { /* giữ số hiển thị tạm thời */ }
+  };
+
+  window.addEventListener('pagehide', () => {
+    for (const id of Object.keys(pending)) if (pending[id] > 0) flush(id, true);
+  });
+
+  return {
+    get(id) { return counts[String(id || '').toUpperCase()] || 0; },
+    async loadAll() {
+      try {
+        const j = await api('/api/v1/bots/votes');
+        if (j && j.ok && j.votes) {
+          for (const [k, v] of Object.entries(j.votes)) {
+            const id = k.toUpperCase();
+            counts[id] = Number(v || 0) + (pending[id] || 0);
+            if (onUpdate) onUpdate(id, counts[id]);
+          }
+        }
+      } catch { /* bỏ qua nếu chưa có dữ liệu */ }
+    },
+    vote(botId) {
+      const id = String(botId || '').toUpperCase();
+      if (!id) return 0;
+      counts[id] = (counts[id] || 0) + 1;
+      pending[id] = (pending[id] || 0) + 1;
+      if (onUpdate) onUpdate(id, counts[id]);
+      if (pending[id] >= 50) flush(id);
+      else {
+        clearTimeout(timers[id]);
+        timers[id] = setTimeout(() => flush(id), 380);
+      }
+      return counts[id];
+    },
+  };
+}

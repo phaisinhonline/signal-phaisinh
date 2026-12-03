@@ -14,6 +14,17 @@
     e.stopPropagation();
     setOpen(!header.classList.contains('menu-open'));
   });
+  var nav = header && header.querySelector('.nav');
+  if (nav) {
+    nav.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!a) return;
+      if (a.getAttribute('href') && a.getAttribute('href').charAt(0) === '#') {
+        nav.querySelectorAll('a').forEach(function (x) { x.classList.toggle('on', x === a); });
+      }
+      setOpen(false);
+    });
+  }
   document.addEventListener('click', function (e) {
     if (header.classList.contains('menu-open') && !header.contains(e.target)) setOpen(false);
   });

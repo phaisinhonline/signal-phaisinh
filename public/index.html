@@ -52,15 +52,16 @@
       <a href="https://phaisinh.online/" class="brand" aria-label="phaisinh.online – Trang chủ">
         <img class="brand-logo" src="https://phaisinh.online/brand/logo-phaisinh.png" width="130" height="34" alt="phaisinh.online">
       </a>
-      <!-- ps-nav: menu dùng chung các trang phaisinh.online (giữ đúng thứ tự, đánh dấu trang hiện tại bằng class="on") -->
       <nav class="nav" id="site-nav" aria-label="Điều hướng chính">
-        <a href="https://phaisinh.online/category/phai-sinh-hom-nay/">Phái sinh hôm nay</a>
+        <a href="/" class="on" aria-current="page">Tín hiệu đang mở</a>
+        <a href="/xep-hang">Bảng xếp hạng</a>
         <a href="https://oi.phaisinh.online/">Vị thế VN30F</a>
-        <a href="/" class="on" aria-current="page">Bot tín hiệu</a>
-        <a href="https://bantin.phaisinh.online/">Bản tin CTCK</a>
         <a href="https://phaisinh.online/category/phaisinh101/">Kiến thức</a>
       </nav>
       <div class="header-actions">
+        <button type="button" id="search-btn" class="icon-btn" aria-label="Tìm kiếm bot" title="Tìm kiếm bot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        </button>
         <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="false" aria-label="Bật âm báo vào lệnh" title="Bật âm báo vào lệnh">
           <svg class="i-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
           <svg class="i-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="m16 10 5 5M21 10l-5 5"/></svg>
@@ -134,52 +135,36 @@
       </div>
     </div>
 
-    <section class="block" aria-labelledby="h-open">
+    <section class="block" aria-labelledby="h-open" id="tin-hieu-dang-mo">
       <div class="block-head">
-        <h2 id="h-open">Vị thế đang mở <span class="count" id="open-count"></span></h2>
+        <h2 id="h-open">Tín hiệu đang mở <span class="count" id="open-count"></span></h2>
         <p class="block-note">Lãi/lỗ tạm tính theo giá khớp gần nhất · Bot intraday tự đóng lệnh lúc 14:28</p>
       </div>
       <div id="open-list"><div class="empty"><span class="sk"></span></div></div>
     </section>
 
-    <section class="block" aria-labelledby="h-lb" id="bang-xep-hang">
+    <section class="block" aria-labelledby="h-top" id="top-bots">
       <div class="block-head">
-        <h2 id="h-lb">Bảng xếp hạng <span class="count" id="lb-count"></span></h2>
-        <p class="block-note" id="lb-note">Xếp theo điểm tổng hợp (lãi/lỗ, tỷ lệ thắng, profit factor, sụt giảm)</p>
+        <h2 id="h-top">Top bot nổi bật</h2>
+        <a class="link-btn" href="/xep-hang">Xem toàn bộ bảng xếp hạng →</a>
       </div>
-      <div class="toolbar">
-        <label class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-          <span class="sr-only">Tìm bot</span>
-          <input type="search" id="q" placeholder="Tìm theo tên hoặc mã bot" autocomplete="off">
-        </label>
-        <div class="chips" role="group" aria-label="Lọc theo vị thế">
-          <button type="button" data-pos="BUY" aria-pressed="true"><i class="long"></i>Long</button>
-          <button type="button" data-pos="SELL" aria-pressed="true"><i class="short"></i>Short</button>
-          <button type="button" data-pos="FLAT" aria-pressed="true"><i></i>Đứng ngoài</button>
-        </div>
-        <span class="spacer"></span>
-        <label class="toggle" title="Ẩn bot có dưới 3 lệnh đã đóng trong kỳ để tránh đánh giá theo mẫu quá nhỏ">
-          <input type="checkbox" id="min-trades"> Chỉ bot có từ 3 lệnh
-        </label>
-      </div>
-      <div class="lb" id="lb" role="table" aria-label="Bảng xếp hạng bot">
+      <div class="lb" id="top-lb" role="table" aria-label="Top bot nổi bật">
         <div class="lb-row head" role="row">
           <div role="columnheader">#</div>
           <div role="columnheader">Bot</div>
-          <div role="columnheader"><button type="button" data-sort="pos">Vị thế</button></div>
-          <div role="columnheader"><button type="button" data-sort="pnl">Lãi/lỗ</button></div>
-          <div role="columnheader"><button type="button" data-sort="wr">Tỷ lệ thắng</button></div>
-          <div role="columnheader"><button type="button" data-sort="pf">PF</button></div>
-          <div role="columnheader"><button type="button" data-sort="dd">Sụt giảm</button></div>
+          <div role="columnheader">Vị thế</div>
+          <div role="columnheader">Lãi/lỗ</div>
+          <div role="columnheader">Tỷ lệ thắng</div>
+          <div role="columnheader">PF</div>
+          <div role="columnheader">Sụt giảm</div>
+          <div role="columnheader">Bình chọn</div>
           <div role="columnheader" class="spark-cell">Diễn biến</div>
         </div>
-        <div id="lb-body"><div class="empty"><span class="sk"></span> Đang tải bảng xếp hạng…</div></div>
+        <div id="top-list"><div class="empty"><span class="sk"></span> Đang tải…</div></div>
       </div>
-      <details class="waiting" id="waiting">
-        <summary>Bot chưa có giao dịch trong kỳ <small id="waiting-count"></small></summary>
-        <div class="wait-grid" id="waiting-grid"></div>
-      </details>
+      <div class="lb-more">
+        <a class="btn-outline" href="/xep-hang">Xem toàn bộ bảng xếp hạng &amp; lọc bot →</a>
+      </div>
     </section>
 
     <section class="block" aria-labelledby="h-join" id="nhan-tin-hieu">

@@ -21,5 +21,12 @@
   // Giữ địa chỉ workers.dev để chạy thử / dự phòng
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "VOTES_DB",
+      "database_name": "signal-votes",
+      "database_id": "1cc1a37a-5210-4af1-bce5-ed1670441526"
+    }
+  ]
 }

@@ -6,10 +6,10 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 - Giao diện theo quy chuẩn phaisinh.online (sáng mặc định, tối theo hệ thống), header/footer thống nhất với oi.phaisinh.online.
 - Câu tóm tắt tự sinh, 4 KPI (bot giữ lệnh, lệnh đóng + tỷ lệ thắng, lãi/lỗ trung bình mỗi lệnh, bot dẫn đầu có ≥ 3 lệnh).
 - Khối "Vị thế đang mở" riêng với lãi/lỗ tạm tính theo giá realtime.
-- Bảng xếp hạng: tìm kiếm, lọc Long/Short/Đứng ngoài, sắp xếp theo cột, nhãn "mẫu nhỏ", lọc "chỉ bot có từ 3 lệnh", kỳ chia sẻ được qua URL `?ky=weekly`.
-- Trang bot `/bot/{MÃ}` có meta SEO/OG sinh tại edge, biểu đồ lũy kế có tooltip, nhật ký lệnh + CSV, máy tính khối lượng theo rủi ro và ký quỹ.
+- Trang chủ `/` tập trung vào 4 KPI, **Tín hiệu đang mở** realtime và **Top 5 bot nổi bật**; tách **Bảng xếp hạng** đầy đủ thành trang tĩnh riêng `/xep-hang` (`public/xep-hang.html`, 0 lượt Worker, `/ranking` & `/leaderboard` chuyển hướng 301 về `/xep-hang`), kèm nút **Tìm kiếm nhanh** trên header mọi trang.
+- Trang bot `/bot/{MÃ}` có meta SEO/OG sinh tại edge, biểu đồ lũy kế có tooltip, nhật ký lệnh + CSV, tab "Lãi/lỗ theo kỳ" (thống kê điểm lãi/lỗ theo ngày/tuần/tháng/năm kèm biểu đồ cột & xuất CSV), máy tính khối lượng theo rủi ro và ký quỹ.
   - Khối & nút tham gia nhóm Zalo chính của từng bot (`zalo_link`, `zalo_group_name` trong `src/index.js`, `public/bot.html`, `public/assets/bot.js`, `public/assets/app.css` — hiển thị khi API VPS `server.py` trả về link nhóm chính).
-- Âm báo vào lệnh (mặc định tắt) + toast.
+- **Bình chọn bot yêu thích** (Cloudflare D1 `signal-votes` / `VOTES_DB`, không giới hạn số lần bấm, gom nhịp bấm 380ms): nút Yêu thích trên `/bot/{MÃ}` và cột `Bình chọn` sắp xếp được trên `/xep-hang` và Top bot ở `/`.
 - Ảnh poster chia sẻ (17/11/2026, `public/assets/share.js` + `qr.js`, nạp lười khi bấm nút "Tải ảnh" gọn cạnh bộ chọn kỳ ở trang chủ và trong hàng nút trang bot): khổ dọc 1080×1920, nền sáng/tối mặc định theo giao diện người xem (đổi được trong hộp thoại; token `--sig-poster-{light|dark}-*`). Nhiều mẫu để chia sẻ nhiều lần trong ngày không lặp: trang chủ có Xếp hạng / Tiêu điểm (bot dẫn đầu, ưu tiên bot đủ 3 lệnh) / Vị thế (Long–Short realtime, mặc định trong phiên); trang bot có Hiệu suất / Nhật ký lệnh / Lệnh mở. Tiêu đề sinh từ số liệu và nhãn phiên (Phiên sáng, Phiên chiều, Tổng kết phiên…). Đầu ảnh chỉ có một dòng `signal.phaisinh.online` (kiêm logo) và mã QR 100px góc phải trên; chân ảnh chỉ còn một dòng miễn trừ kèm giờ cập nhật. Mã QR (bộ sinh QR tự viết, đã đối chiếu 40/40 với thư viện Python `qrcode`) dẫn về `signal.phaisinh.online/?src=qr` (giữ `?ky=` theo kỳ) hoặc `/bot/{MÃ}`; `?src=qr` chỉ thêm khi URL ≤ 42 byte để QR giữ phiên bản 3 (29×29 ô, 3px/ô ở cỡ 100px). Cần thử quét bằng Zalo trên điện thoại thật; nếu khó quét, tăng `QR_DEFAULT` trong `share.js` lên 120–140.
   - Hộp thoại xem trước: "Chia sẻ ảnh" (Web Share API, hiện trên điện thoại hỗ trợ chia sẻ tệp), "Tải ảnh", "Sao chép lời giới thiệu" (câu tóm tắt + liên kết, vì Zalo thường bỏ phần chữ khi chia sẻ ảnh).
 
@@ -29,7 +29,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | B2 | Ảnh OG động `/og/bot/{MÃ}.png` sinh tại Worker (Satori/resvg-wasm) với lãi/lỗ, tỷ lệ thắng | Xem trước liên kết đẹp khi dán link (bổ sung cho poster tải về). |
 | B6 | Kỳ "Quý" cho bảng xếp hạng và poster | API hiện trả về toàn số 0 với `period=quarterly`; cần thêm kỳ quý trong `server.py` rồi thêm nút "Quý" vào `.seg` và `PERIOD_LABEL`. |
 | B7 | Đo lượt quét QR / lượt chia sẻ (Cloudflare Web Analytics theo `?src=qr`, đếm bấm nút poster) | Biết poster nào kéo người xem về nhiều nhất để tối ưu. |
-| B8 | Poster "Tổng kết phiên" tự sinh lúc 15:00 và đăng sẵn lên nhóm Zalo/bantin | Nội dung định kỳ lan tỏa không cần người dùng bấm. |
+| B8 | ~~Tổng kết phiên tự động lúc 15:00 gửi nhóm Zalo~~ **Đã làm 03/12/2026 (bản chữ):** `trade_bots.py` (`get_daily_summary_targets`) + `server.py` (`bot_daily_summary_scheduler_loop` chạy 15:00 T2–T6, kèm `/api/v1/bots/daily-summary/preview` và `/send`). Còn lại: tùy chọn đính kèm ảnh poster tổng kết 1080×1920. | Nội dung định kỳ lan tỏa không cần người dùng bấm. |
 | B3 | Nhúng widget `<iframe>`/script "Top 5 bot hôm nay" cho phaisinh.online và bantin | Đồng bộ hệ sinh thái, kéo traffic chéo. |
 | B4 | Bản tổng kết cuối phiên tự động (15:00) đăng bantin + Telegram, có link về signal | Nội dung định kỳ không tốn công. |
 | B5 | Thêm "Bot tín hiệu" vào eco-bar/menu của phaisinh.online và oi | Liên kết nội bộ, SEO. |

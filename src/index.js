@@ -60,6 +60,30 @@ const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj)
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra },
 });
 
+async function getVotes(env) {
+  if (!env.VOTES_DB) return json({ ok: false, detail: 'Chưa cấu hình D1' }, 503);
+  const { results } = await env.VOTES_DB.prepare('SELECT bot_id, votes FROM bot_votes').all();
+  const votes = {};
+  for (const r of results || []) votes[r.bot_id] = Number(r.votes || 0);
+  return json({ ok: true, votes }, 200, { 'Access-Control-Allow-Origin': '*' });
+}
+
+async function postVote(request, env, id) {
+  if (!env.VOTES_DB) return json({ ok: false, detail: 'Chưa cấu hình D1' }, 503);
+  let count = 1;
+  try {
+    const body = await request.json();
+    if (body && Number.isFinite(Number(body.count))) {
+      count = Math.max(1, Math.min(50, Math.round(Number(body.count))));
+    }
+  } catch { /* không có body JSON -> mặc định +1 */ }
+  const row = await env.VOTES_DB
+    .prepare("INSERT INTO bot_votes (bot_id, votes, updated_at) VALUES (?1, ?2, datetime('now')) ON CONFLICT(bot_id) DO UPDATE SET votes = votes + excluded.votes, updated_at = excluded.updated_at RETURNING votes")
+    .bind(id, count)
+    .first();
+  return json({ ok: true, bot_id: id, votes: Number((row && row.votes) || count) }, 200, { 'Access-Control-Allow-Origin': '*' });
+}
+
 function originHeaders(request, env) {
   const h = new Headers();
   h.set('Accept', request.headers.get('Accept') || 'application/json');
@@ -199,7 +223,8 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     // Đường dẫn cũ
-    if (path === '/signal' || path === '/ranking' || path === '/leaderboard') return Response.redirect(new URL('/', url).href + url.search, 301);
+    if (path === '/signal') return Response.redirect(new URL('/', url).href + url.search, 301);
+    if (path === '/ranking' || path === '/leaderboard') return Response.redirect(new URL('/xep-hang', url).href + url.search, 301);
     const legacy = path.match(/^\/signal\/([A-Za-z0-9_-]{1,32})$/);
     if (legacy) return Response.redirect(new URL(`/bot/${legacy[1].toUpperCase()}`, url).href, 301);
 
@@ -216,7 +241,10 @@ export default {
     }
 
     if (path.startsWith('/api/')) {
-      if (request.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });
+      if (request.method === 'OPTIONS') return new Response(null, { headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
+      if (path === '/api/v1/bots/votes' && request.method === 'GET') return getVotes(env);
+      const voteMatch = path.match(/^\/api\/v1\/bots\/([A-Za-z0-9_-]{1,32})\/vote$/);
+      if (voteMatch && request.method === 'POST') return postVote(request, env, voteMatch[1].toUpperCase());
       if (request.method !== 'GET') return json({ ok: false, detail: 'Không hỗ trợ' }, 405);
       if (path === '/api/v1/prices/stream') return proxyStream(request, env);
       const rule = PUBLIC_TTL.find(([re]) => re.test(path));
