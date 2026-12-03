@@ -41,7 +41,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | C2 | Lịch nhiệt lãi/lỗ theo ngày và theo khung giờ trong phiên | Thấy bot mạnh ở phiên sáng/chiều. |
 | C3 | Chỉ số mở rộng: Sharpe, Sortino, chuỗi thắng/thua dài nhất, thời gian giữ lệnh TB, R-multiple | Chuẩn đánh giá chiến lược. |
 | C4 | "Danh mục bot": chọn nhiều bot + tỷ trọng → đường vốn tổng hợp, tương quan | Phân tán rủi ro. |
-| C5 | Đồ thị giá VN30F1M trong phiên có đánh dấu điểm vào/ra của bot | Trực quan nhất cho người mới. |
+| C5 | ~~Đồ thị giá VN30F1M trong phiên có đánh dấu điểm vào/ra của bot~~ **Đã làm 03/12/2026:** khối "Diễn biến giá & điểm lệnh trong phiên" trên `/bot/{MÃ}` (`bot.html` + `bot.js`), lấy nến M5 từ `apibantin.phaisinh.online/api/chart-data` (CORS), vẽ đường giá + điểm Long/Short + đoạn nối lệnh đóng + TP/SL vị thế đang mở + chọn ngày. | Trực quan nhất cho người mới. |
 | C6 | Đồng thuận thuật toán theo thời gian (tỷ lệ Long/Short qua các phiên) đặt cạnh vị thế khối ngoại của oi.phaisinh.online | Kết nối dữ liệu hai chuyên trang. |
 
 ## D. Vận hành & hạ tầng

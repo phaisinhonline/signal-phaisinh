@@ -5,7 +5,11 @@ import {
 } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { bot: null, period: 'all', price: null, tab: 'signals', gran: 'day', allSignals: null, loadingSignals: false };
+const state = {
+  bot: null, period: 'all', price: null, tab: 'signals', gran: 'day',
+  allSignals: null, loadingSignals: false,
+  intradayDay: '', candleCache: Object.create(null),
+};
 
 const votes = createVoteClient((id, count) => {
   if (!state.bot || id !== String(state.bot.bot_id || '').toUpperCase()) return;
@@ -166,6 +170,234 @@ function renderEquity(points) {
   };
   svg.addEventListener('pointermove', move);
   svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); svg.querySelector('#eq-cursor').setAttribute('opacity', '0'); });
+}
+
+// ---------- Biểu đồ giá trong phiên & điểm vào/ra lệnh ----------
+const vnTimeOnlyFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
+function vnDayKey(d) {
+  const parts = Object.fromEntries(vnDateFmt.formatToParts(d).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function fmtDayLabel(dayStr, todayStr) {
+  const [y, m, d] = dayStr.split('-');
+  return dayStr === todayStr ? `Hôm nay (${d}/${m})` : `${d}/${m}/${y}`;
+}
+
+function populateIntradayDates() {
+  const sel = $('intraday-date');
+  if (!sel) return;
+  const todayStr = vnDayKey(new Date());
+  const sigs = state.allSignals || state.bot.signals || [];
+  const days = new Set();
+  for (const s of sigs) {
+    const d = parseVnTime(s.created_at || s.order_time);
+    if (d) days.add(vnDayKey(d));
+  }
+  const sorted = [...days].sort((a, b) => b.localeCompare(a));
+  if (!sorted.includes(todayStr)) sorted.unshift(todayStr);
+  if (!state.intradayDay || !sorted.includes(state.intradayDay)) {
+    state.intradayDay = sorted[0] || todayStr;
+  }
+  sel.innerHTML = sorted.slice(0, 20).map((d) => `<option value="${d}" ${d === state.intradayDay ? 'selected' : ''}>${esc(fmtDayLabel(d, todayStr))}</option>`).join('');
+}
+
+async function fetchIntradayCandles(dayStr) {
+  const todayStr = vnDayKey(new Date());
+  const cached = state.candleCache[dayStr];
+  const maxAge = dayStr === todayStr ? 45000 : 3600000;
+  if (cached && Date.now() - cached.ts < maxAge) return cached.bars;
+
+  const fromTs = Math.floor(new Date(`${dayStr}T08:00:00+07:00`).getTime() / 1000);
+  const toTs = Math.floor(new Date(`${dayStr}T15:05:00+07:00`).getTime() / 1000);
+  const url = `https://apibantin.phaisinh.online/api/chart-data?symbol=VN30F1M&resolution=5&from=${fromTs}&to=${toTs}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json();
+  const bars = [];
+  if (j && j.s === 'ok' && Array.isArray(j.t)) {
+    for (let i = 0; i < j.t.length; i++) {
+      const t = Number(j.t[i]), c = Number(j.c[i]);
+      if (t >= fromTs && t <= toTs && Number.isFinite(c)) {
+        bars.push({ t, o: Number(j.o[i] ?? c), h: Number(j.h[i] ?? c), l: Number(j.l[i] ?? c), c });
+      }
+    }
+  }
+  state.candleCache[dayStr] = { ts: Date.now(), bars };
+  return bars;
+}
+
+function signalSide(s) {
+  let side = sideOf(s.side);
+  if (!side && s.order_type) side = sideOf(s.order_type);
+  if (!side && s.comment) {
+    if (/SHORT|BÁN|SELL/i.test(s.comment)) side = 'SELL';
+    else if (/LONG|MUA|BUY/i.test(s.comment)) side = 'BUY';
+  }
+  return side;
+}
+
+function nearestBarIdx(bars, tSec) {
+  let best = 0, bestDiff = Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    const diff = Math.abs(bars[i].t - tSec);
+    if (diff < bestDiff) { bestDiff = diff; best = i; }
+  }
+  return best;
+}
+
+async function renderIntradayChart() {
+  const box = $('intraday-chart'), tip = $('intraday-tip'), foot = $('intraday-foot');
+  if (!box) return;
+  populateIntradayDates();
+  const dayStr = state.intradayDay;
+  const todayStr = vnDayKey(new Date());
+  if (!box.querySelector('svg')) {
+    box.innerHTML = '<div class="chart-empty">Đang tải dữ liệu giá VN30F1M trong phiên…</div>';
+  }
+  let bars = [];
+  try {
+    bars = await fetchIntradayCandles(dayStr);
+  } catch {
+    box.innerHTML = '<div class="chart-empty">Không tải được dữ liệu giá VN30F1M cho phiên này.</div>';
+    return;
+  }
+  if (dayStr !== state.intradayDay) return;
+  if (bars.length < 2) {
+    box.innerHTML = `<div class="chart-empty">Phiên ${esc(fmtDayLabel(dayStr, todayStr))} chưa có dữ liệu giá VN30F1M.</div>`;
+    return;
+  }
+
+  const sigsAll = state.allSignals || state.bot.signals || [];
+  const daySigs = [];
+  for (const s of sigsAll) {
+    const d = parseVnTime(s.created_at || s.order_time);
+    if (!d || vnDayKey(d) !== dayStr) continue;
+    const px = Number(s.price);
+    if (!Number.isFinite(px)) continue;
+    const tSec = Math.floor(d.getTime() / 1000);
+    daySigs.push({ ...s, tSec, hm: vnTimeOnlyFmt.format(d), side: signalSide(s), idx: nearestBarIdx(bars, tSec), px });
+  }
+  daySigs.sort((a, b) => a.tSec - b.tSec);
+
+  const W = 900, H = 260, L = 54, R = 14, T = 16, B = 28;
+  const vals = bars.flatMap((b) => [b.l, b.h, b.c]);
+  daySigs.forEach((s) => vals.push(s.px));
+  let min = Math.min(...vals), max = Math.max(...vals);
+  const pos = state.bot.position || {};
+  const openSide = dayStr === todayStr ? sideOf(pos.current_side) : '';
+  const refPx = dayStr === todayStr && state.price && isNum(state.price.ref_price) ? Number(state.price.ref_price) : null;
+  if (refPx && Math.abs(refPx - (min + max) / 2) <= (max - min) * 1.5 + 15) vals.push(refPx);
+  if (openSide && isNum(pos.current_tp) && Math.abs(Number(pos.current_tp) - (min + max) / 2) <= 25) vals.push(Number(pos.current_tp));
+  if (openSide && isNum(pos.current_sl) && Math.abs(Number(pos.current_sl) - (min + max) / 2) <= 25) vals.push(Number(pos.current_sl));
+  min = Math.min(...vals); max = Math.max(...vals);
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.1; min -= pad; max += pad;
+
+  const x = (i) => L + (i / Math.max(1, bars.length - 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - min) / (max - min)) * (H - T - B);
+
+  const ticks = 4, grid = [];
+  for (let k = 0; k <= ticks; k++) {
+    const v = min + ((max - min) * k) / ticks;
+    grid.push(`<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line-normal)"/><text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--ink-muted)">${fmt(v, 1)}</text>`);
+  }
+
+  const line = bars.map((b, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(b.c).toFixed(1)}`).join('');
+  const basePx = refPx ?? bars[0].o;
+  const isUp = bars[bars.length - 1].c >= basePx;
+  const lineCol = isUp ? 'var(--pos)' : 'var(--neg)';
+  const area = `${line}L${x(bars.length - 1).toFixed(1)},${(H - B).toFixed(1)}L${x(0).toFixed(1)},${(H - B).toFixed(1)}Z`;
+
+  const refLine = refPx && refPx >= min && refPx <= max
+    ? `<line x1="${L}" x2="${W - R}" y1="${y(refPx).toFixed(1)}" y2="${y(refPx).toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 4" opacity=".8"/>`
+    : '';
+
+  const tpslLines = [];
+  if (openSide && isNum(pos.current_tp) && Number(pos.current_tp) >= min && Number(pos.current_tp) <= max) {
+    const yt = y(Number(pos.current_tp)).toFixed(1);
+    tpslLines.push(`<line x1="${L}" x2="${W - R}" y1="${yt}" y2="${yt}" stroke="var(--pos)" stroke-dasharray="3 3" opacity=".75"/>`);
+  }
+  if (openSide && isNum(pos.current_sl) && Number(pos.current_sl) >= min && Number(pos.current_sl) <= max) {
+    const ys = y(Number(pos.current_sl)).toFixed(1);
+    tpslLines.push(`<line x1="${L}" x2="${W - R}" y1="${ys}" y2="${ys}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".75"/>`);
+  }
+
+  // Đoạn nối các lệnh vào -> ra trong phiên
+  const tradeSegs = [];
+  for (let i = 1; i < daySigs.length; i++) {
+    const prev = daySigs[i - 1], curr = daySigs[i];
+    if (isNum(curr.pnl_points)) {
+      const col = Number(curr.pnl_points) >= 0 ? 'var(--pos)' : 'var(--neg)';
+      tradeSegs.push(`<line x1="${x(prev.idx).toFixed(1)}" y1="${y(prev.px).toFixed(1)}" x2="${x(curr.idx).toFixed(1)}" y2="${y(curr.px).toFixed(1)}" stroke="${col}" stroke-width="2" stroke-dasharray="5 3" opacity=".85"/>`);
+    }
+  }
+
+  const markers = daySigs.map((s) => {
+    const cx = x(s.idx), cy = y(s.px);
+    if (s.side === 'BUY') {
+      return `<polygon points="${cx.toFixed(1)},${(cy - 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)}" fill="var(--pos)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    }
+    if (s.side === 'SELL') {
+      return `<polygon points="${cx.toFixed(1)},${(cy + 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)}" fill="var(--neg)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    }
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="var(--ink-secondary)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+  }).join('');
+
+  const xStep = Math.max(1, Math.floor((bars.length - 1) / 5));
+  const xLabels = bars.map((b, i) => {
+    if (i !== 0 && i !== bars.length - 1 && i % xStep !== 0) return '';
+    if (i !== bars.length - 1 && bars.length - 1 - i < xStep * 0.5) return '';
+    const anchor = i === 0 ? 'start' : i === bars.length - 1 ? 'end' : 'middle';
+    return `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="11" text-anchor="${anchor}" fill="var(--ink-muted)">${vnTimeOnlyFmt.format(new Date(b.t * 1000))}</text>`;
+  }).join('');
+
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diễn biến giá VN30F1M và điểm lệnh phiên ${esc(dayStr)}">
+    <defs><linearGradient id="id-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${lineCol}" stop-opacity=".22"/><stop offset="100%" stop-color="${lineCol}" stop-opacity="0"/></linearGradient></defs>
+    ${grid.join('')}
+    ${refLine}
+    ${tpslLines.join('')}
+    <path d="${area}" fill="url(#id-grad)"/>
+    <path d="${line}" fill="none" stroke="${lineCol}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${tradeSegs.join('')}
+    ${markers}
+    ${xLabels}
+    <line id="id-cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-faint)" opacity="0"/>
+  </svg>`;
+
+  if (foot) {
+    foot.textContent = daySigs.length
+      ? `Phiên ${fmtDayLabel(dayStr, todayStr)}: ghi nhận ${daySigs.length} điểm tín hiệu trên đồ thị M5 · Tam giác xanh = Long, đỏ = Short.`
+      : `Phiên ${fmtDayLabel(dayStr, todayStr)}: bot chưa phát sinh lệnh trong ngày này.`;
+  }
+
+  const byIdx = new Map();
+  daySigs.forEach((s) => {
+    if (!byIdx.has(s.idx)) byIdx.set(s.idx, []);
+    byIdx.get(s.idx).push(s);
+  });
+
+  const svg = box.querySelector('svg');
+  const cur = svg.querySelector('#id-cursor');
+  svg.addEventListener('pointermove', (ev) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((ev.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(bars.length - 1, Math.round(((px - L) / (W - L - R)) * (bars.length - 1))));
+    const b = bars[i];
+    cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i)); cur.setAttribute('opacity', '1');
+    const hm = vnTimeOnlyFmt.format(new Date(b.t * 1000));
+    const near = byIdx.get(i) || byIdx.get(i - 1) || byIdx.get(i + 1) || [];
+    const sigLines = near.slice(0, 2).map((s) => {
+      const sLbl = s.side === 'BUY' ? '<span class="t-pos">LONG</span>' : s.side === 'SELL' ? '<span class="t-neg">SHORT</span>' : 'Đóng';
+      const pnlLbl = isNum(s.pnl_points) ? ` · <span class="${tone(s.pnl_points)}">${fmtSigned(s.pnl_points)}</span>` : '';
+      return `<br>${sLbl} @ ${fmt(s.px)}${pnlLbl}`;
+    }).join('');
+    tip.innerHTML = `<b>${hm} · ${fmt(b.c)}</b>VN30F1M (M5)${sigLines}`;
+    const left = (x(i) / W) * r.width;
+    tip.style.left = `${Math.min(r.width - 190, Math.max(0, left + 12))}px`;
+    tip.style.top = `${Math.max(4, (y(b.c) / H) * r.height - 12)}px`;
+    tip.classList.add('on');
+  });
+  svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); cur.setAttribute('opacity', '0'); });
 }
 
 // ---------- Nhật ký lệnh ----------
@@ -486,16 +718,26 @@ function initCalc() {
     const capital = parseVnd(cap.value);
     const risk = capital * (Number($('c-risk').value) / 100);
     const sl = Math.max(0.1, Number($('c-sl').value) || 0);
-    const n = Math.floor(risk / (sl * POINT_VALUE));
-    $('c-out-n').textContent = `${n} HĐ`;
+    const nRisk = Math.floor(risk / (sl * POINT_VALUE));
     $('c-out-risk').textContent = new Intl.NumberFormat('vi-VN').format(Math.round(risk)) + ' đ';
     const price = state.price && isNum(state.price.price) ? Number(state.price.price) : null;
     const im = Number($('c-im').value) / 100;
     if (price && im > 0) {
       const perContract = price * POINT_VALUE * im;
-      $('c-out-margin').textContent = `${Math.floor(capital / perContract)} HĐ`;
-      $('c-out-im').textContent = fmtMoneyShort(perContract / POINT_VALUE).replace('+', '');
-    } else { $('c-out-margin').textContent = '–'; $('c-out-im').textContent = '–'; }
+      const nMargin = Math.floor(capital / perContract);
+      const nSafe = Math.min(nRisk, nMargin);
+      $('c-out-n').textContent = `${nSafe} HĐ`;
+      $('c-out-n-lbl').textContent = nRisk > nMargin
+        ? `hợp đồng tối đa (giới hạn ký quỹ; rủi ro cho phép ${nRisk} HĐ)`
+        : 'hợp đồng tối đa (theo rủi ro & ký quỹ)';
+      $('c-out-margin').textContent = `${nMargin} HĐ`;
+      $('c-out-im').textContent = new Intl.NumberFormat('vi-VN').format(Math.round(perContract)) + ' đ';
+    } else {
+      $('c-out-n').textContent = `${nRisk} HĐ`;
+      $('c-out-n-lbl').textContent = 'hợp đồng tối đa theo rủi ro';
+      $('c-out-margin').textContent = '–';
+      $('c-out-im').textContent = '–';
+    }
   };
   ['input', 'change'].forEach((ev) => ['c-cap', 'c-risk', 'c-sl', 'c-im'].forEach((id) => $(id).addEventListener(ev, update)));
   update();
@@ -535,6 +777,7 @@ async function refresh() {
         if (js && js.ok && Array.isArray(js.signals)) state.allSignals = js.signals;
       }
       if (state.tab === 'pnl') renderPnlTab();
+      renderIntradayChart();
     }
   } catch { /* giữ dữ liệu cũ */ }
   setTimeout(refresh, !document.hidden && marketSession().open ? 20000 : 120000);
@@ -565,9 +808,16 @@ async function init() {
   renderHead(state.bot);
   renderPosition();
   renderKpis();
+  renderIntradayChart();
   renderSignals();
   renderZaloCard(state.bot);
   initCalc();
+  if ($('intraday-date')) {
+    $('intraday-date').addEventListener('change', (e) => {
+      state.intradayDay = e.target.value;
+      renderIntradayChart();
+    });
+  }
   document.querySelectorAll('#log-tabs [role="tab"]').forEach((btn) => {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
@@ -579,6 +829,7 @@ async function init() {
     });
   });
   $('csv-btn').addEventListener('click', exportCsv);
+  api('/api/v1/market/price').then((j) => { if (j && j.ok && j.data) onPrice(j.data); }).catch(() => {});
   priceFeed(onPrice, onFeedState);
   votes.loadAll();
   setTimeout(refresh, 20000);

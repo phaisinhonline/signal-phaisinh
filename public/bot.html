@@ -103,6 +103,17 @@
       <div class="kpis six" id="kpis"></div>
     </section>
 
+    <section class="block" aria-labelledby="h-intraday">
+      <div class="block-head">
+        <h2 id="h-intraday">Diễn biến giá &amp; điểm lệnh trong phiên</h2>
+        <div class="block-tools">
+          <select class="select" id="intraday-date" aria-label="Chọn ngày xem biểu đồ phiên"></select>
+        </div>
+      </div>
+      <div class="chart-box"><div class="chart" id="intraday-chart"></div><div class="chart-tip" id="intraday-tip"></div></div>
+      <p class="chart-foot" id="intraday-foot">Giá VN30F1M khung M5 · Tam giác xanh = Long, tam giác đỏ = Short, đường nét đứt = TP/SL vị thế đang mở.</p>
+    </section>
+
     <section class="block" aria-labelledby="h-eq">
       <div class="block-head">
         <h2 id="h-eq">Lãi/lỗ lũy kế</h2>
@@ -166,15 +177,15 @@
           <select id="c-risk"><option value="1">1%</option><option value="2" selected>2%</option><option value="3">3%</option><option value="5">5%</option></select>
         </label>
         <label class="field">Khoảng cắt lỗ (điểm)<input type="number" id="c-sl" value="5" min="0.5" step="0.5"></label>
-        <label class="field">Tỷ lệ ký quỹ ước tính (%)<input type="number" id="c-im" value="17" min="5" max="50" step="0.5"></label>
+        <label class="field">Tỷ lệ ký quỹ ước tính (%)<input type="number" id="c-im" value="18.48" min="5" max="50" step="0.01"></label>
       </div>
       <div class="calc" style="margin-top:14px">
-        <div class="calc-out"><b id="c-out-n">–</b><span>hợp đồng tối đa theo rủi ro</span></div>
+        <div class="calc-out"><b id="c-out-n">–</b><span id="c-out-n-lbl">hợp đồng tối đa (theo rủi ro &amp; ký quỹ)</span></div>
         <div class="calc-out"><b id="c-out-risk">–</b><span>số tiền chấp nhận lỗ mỗi lệnh</span></div>
         <div class="calc-out"><b id="c-out-margin">–</b><span>hợp đồng tối đa theo ký quỹ</span></div>
         <div class="calc-out"><b id="c-out-im">–</b><span>ký quỹ ước tính mỗi hợp đồng</span></div>
       </div>
-      <p class="chart-foot">Số hợp đồng = vốn × % rủi ro ÷ (khoảng cắt lỗ × 100.000 đ). Ký quỹ tính theo giá VN30F1M hiện tại; kiểm tra tỷ lệ thực tế với công ty chứng khoán.</p>
+      <p class="chart-foot">Số hợp đồng = min(vốn × % rủi ro ÷ (cắt lỗ × 100.000 đ), vốn ÷ ký quỹ 1 HĐ). Ký quỹ mặc định 18,48% theo giá VN30F1M hiện tại; kiểm tra tỷ lệ thực tế với công ty chứng khoán.</p>
     </section>
 
     <section class="block notes" aria-labelledby="h-notes">
