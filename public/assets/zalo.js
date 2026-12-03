@@ -60,7 +60,9 @@ async function init() {
     });
   });
   try {
-    const j = await api('/api/v1/bots?platform=tradingview');
+    const res = await fetch('/data/zalo-bots.json', { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const j = await res.json();
     state.bots = (j && j.bots) || [];
   } catch {
     $('zalo-grid').innerHTML = '<div class="empty">Không tải được danh sách nhóm Zalo. Vui lòng thử lại sau.</div>';

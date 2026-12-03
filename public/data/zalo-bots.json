@@ -1,0 +1,806 @@
+{
+  "updated_at": "2026-12-03 15:26:16",
+  "count": 100,
+  "bots": [
+    {
+      "bot_id": "CNPS1",
+      "name": "CNPS 01 MACD",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/kgux5svu4drdfg2tx15m",
+      "zalo_group_name": "Phaisinh.Online - CNPS01"
+    },
+    {
+      "bot_id": "CNPS2",
+      "name": "CNPS 02 Bollinger Bands",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/5mnsijhrx18cd2evck5h",
+      "zalo_group_name": "Phaisinh.Online - CNPS02"
+    },
+    {
+      "bot_id": "CNPS3",
+      "name": "CNPS 03 SMA 34/89 Dual Slope",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/lcfm8j3awtnlay6rsjdl",
+      "zalo_group_name": "Phaisinh.Online - CNPS3"
+    },
+    {
+      "bot_id": "CNPS4",
+      "name": "CNPS 04 BB SMA",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/e0hglwh4m2fl0np5uvj6",
+      "zalo_group_name": "Phaisinh.Online - CNPS4"
+    },
+    {
+      "bot_id": "CNPS5",
+      "name": "CNPS 05 SMA ADX DI",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/cpn4nce4ka4tlpvn7r3m",
+      "zalo_group_name": "Phaisinh.Online - CNPS5"
+    },
+    {
+      "bot_id": "CNPS6",
+      "name": "CNPS 06 BB RSI",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/g70wqsqhmgbmofv7lum8",
+      "zalo_group_name": "Phaisinh.Online - CNPS6"
+    },
+    {
+      "bot_id": "CNPS7",
+      "name": "CNPS 07 3SMA Cross",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/dzczv7kaawsccfxa5l1y",
+      "zalo_group_name": "Phaisinh.Online - CNPS7"
+    },
+    {
+      "bot_id": "CNPS8",
+      "name": "CNPS 08 DC",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/gba2hhiovmieitpnt7ed",
+      "zalo_group_name": "Phaisinh.Online - CNPS8"
+    },
+    {
+      "bot_id": "CNPS9",
+      "name": "CNPS 09 Keltner Breakout",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/hewgycucesecdxrdbzty",
+      "zalo_group_name": "Phaisinh.Online - CNPS9"
+    },
+    {
+      "bot_id": "CNPS10",
+      "name": "CNPS10 | EMA Pullback M1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/pqatgyrtwxisfrvxwylg",
+      "zalo_group_name": "Phaisinh.Online - CNPS10"
+    },
+    {
+      "bot_id": "CNPS11",
+      "name": "CNPS 11 SMC",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/tdy135dpd4um1zuunwyl",
+      "zalo_group_name": "Phaisinh.Online - CNPS11"
+    },
+    {
+      "bot_id": "CNPS12",
+      "name": "CNPS 12_SMC",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/nr6yt129cw1qd0inzszx",
+      "zalo_group_name": "Phaisinh.Online - CNPS12"
+    },
+    {
+      "bot_id": "CNPS13",
+      "name": "CNPS13 ORB-SMC",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/b3zulellwpdvpsjtkqpg",
+      "zalo_group_name": "Phaisinh.Online - CNPS13"
+    },
+    {
+      "bot_id": "CNPS14",
+      "name": "CNPS14 IMPULSE-PB",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/dspcengdy8pysvopxdy6",
+      "zalo_group_name": "Phaisinh.Online - CNPS14"
+    },
+    {
+      "bot_id": "CNPS15",
+      "name": "CNPS15 LIQ-SWEEP",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/rjcyjucvccp9q7ibiuls",
+      "zalo_group_name": "Phaisinh.Online - CNPS15"
+    },
+    {
+      "bot_id": "CNPS16",
+      "name": "CNPS16 RANGE-BREAKOUT",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/tgirmgcf88nvrcsbpibi",
+      "zalo_group_name": "Phaisinh.Online - CNPS16"
+    },
+    {
+      "bot_id": "CNPS17",
+      "name": "CNPS17 RSI-SIGNALS V4",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/d7kts66kc8qiwq1vmuot",
+      "zalo_group_name": "Phaisinh.Online - CNPS17"
+    },
+    {
+      "bot_id": "CNPS18",
+      "name": "CNPS18 VWAP-RETEST",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/7hnyorl1drcr016rleap",
+      "zalo_group_name": "Phaisinh.Online - CNPS18"
+    },
+    {
+      "bot_id": "CNPS19",
+      "name": "CNPS19 TREND-PULLBACK V6",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/uhwd06mksma5xvbyotxa",
+      "zalo_group_name": "Phaisinh.Online - CNPS19"
+    },
+    {
+      "bot_id": "CNPS20",
+      "name": "CNPS20 ALPHA-TRIX",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ku3ejy8xxb8r9l6lfgp4",
+      "zalo_group_name": "Phaisinh.Online - CNPS20"
+    },
+    {
+      "bot_id": "CNPS21",
+      "name": "CNPS21 AUTOMATE-ST V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ertnc5jgevb2unw5n3fx",
+      "zalo_group_name": "Phaisinh.Online - CNPS21 AUTOMATE-ST V2"
+    },
+    {
+      "bot_id": "CNPS22",
+      "name": "CNPS22 BASTION V4 COST-AWARE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ypkbug0bfztzsjjuco0o",
+      "zalo_group_name": "Phaisinh.Online - CNPS22 BASTION V4 COST-AWARE"
+    },
+    {
+      "bot_id": "CNPS23",
+      "name": "CNPS23 VOLUME ORDER BLOCK RETEST",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ybxehw2gtb994tqh8aua",
+      "zalo_group_name": "Phaisinh.Online - CNPS23"
+    },
+    {
+      "bot_id": "CNPS24",
+      "name": "CNPS24 BASIS MEAN REVERSION V3",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/emoeforbcvpqovhzuekq",
+      "zalo_group_name": "Phaisinh.Online - CNPS24 BASIS MEAN REVERSION V3"
+    },
+    {
+      "bot_id": "CNPS25",
+      "name": "CNPS25 FVG + BOS CHOCH RETEST",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/y8k4j2p3qyczgk3pgsqn",
+      "zalo_group_name": "Phaisinh.Online - CNPS25 FVG + BOS CHOCH RETEST"
+    },
+    {
+      "bot_id": "CNPS26",
+      "name": "CNPS26 SUPERTREND + 40-BAR BREAKOUT ADD",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/fuavtjcguqsxxeeuex4o",
+      "zalo_group_name": "Phaisinh.Online - CNPS26"
+    },
+    {
+      "bot_id": "CNPS27",
+      "name": "CNPS27 SSL MOMENTUM REVERSAL MATRIX",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/6jtpykpfvil4rlqmsusy",
+      "zalo_group_name": "Phaisinh.Online - CNPS27 SSL MOMENTUM REVERSAL MATRIX"
+    },
+    {
+      "bot_id": "CNPS28",
+      "name": "CNPS28 AUTO RANGE V2 CONFIRMED",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/lplqbcngqw7oqekylhbx",
+      "zalo_group_name": "Phaisinh.Online - CNPS28 AUTO RANGE V2 CONFIRMED"
+    },
+    {
+      "bot_id": "CNPS29",
+      "name": "CNPS29 VP SMC STRUCTIQ",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/qwxqiq8ssrdgerg38ufa",
+      "zalo_group_name": "Phaisinh.Online - CNPS29"
+    },
+    {
+      "bot_id": "CNPS30",
+      "name": "CNPS30 SMART MONEY LIQUIDITY OB",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/sgqyenke27myqylayvbg",
+      "zalo_group_name": "Phaisinh.Online - CNPS30 SMART MONEY LIQUIDITY OB"
+    },
+    {
+      "bot_id": "CNPS31",
+      "name": "CNPS31 V2 EMA RSI PULLBACK CONFIRMED",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/2rgrpcjiiy7h3cqystvz",
+      "zalo_group_name": "Phaisinh.Online - CNPS31 V2 EMA RSI PULLBACK CONFIRMED"
+    },
+    {
+      "bot_id": "CNPS32",
+      "name": "CNPS32 V2 TRENDLINE BREAK PRO CLEAN",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ioozqsytkn1bvfydefeo",
+      "zalo_group_name": "Phaisinh.Online - CNPS32 V2 TRENDLINE BREAK PRO CLEAN"
+    },
+    {
+      "bot_id": "CNPS33",
+      "name": "CNPS33 OPENING RANGE DOUBLE BREAKOUT",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/jvi2yjrvhvoexeuu81ay",
+      "zalo_group_name": "Phaisinh.Online - CNPS33 OPENING RANGE DOUBLE BREAKOUT"
+    },
+    {
+      "bot_id": "CNPS34",
+      "name": "CNPS35 V2 SUPERTREND FILTER LAB COST AWARE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/k68lpe0a9munyvosyuuq",
+      "zalo_group_name": "Phaisinh.Online - CNPS34"
+    },
+    {
+      "bot_id": "CNPS35",
+      "name": "CNPS35 V2 SUPERTREND FILTER LAB COST AWARE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/qefbcx1kg3aycubso1ny",
+      "zalo_group_name": "Phaisinh.Online - CNPS35 V2 SUPERTREND FILTER LAB COST AWARE"
+    },
+    {
+      "bot_id": "CNPS36",
+      "name": "CNPS36 NEON KELTNER MULTI ENGINE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/dc8flr0nqqlhfleuilbp",
+      "zalo_group_name": "Phaisinh.Online - CNPS36 NEON KELTNER MULTI ENGINE"
+    },
+    {
+      "bot_id": "CNPS37",
+      "name": "CNPS37 V2 ICHIMOKU ITTO PULLBACK",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/k2zgygr1mnvabec5dsyq",
+      "zalo_group_name": "Phaisinh.Online - CNPS37 V2 ICHIMOKU ITTO PULLBACK"
+    },
+    {
+      "bot_id": "CNPS38",
+      "name": "CNPS38 V2 RF-HA PULLBACK",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/puc9delbzzkqnv9sgkbz",
+      "zalo_group_name": "Phaisinh.Online - CNPS38 V2 RF-HA PULLBACK"
+    },
+    {
+      "bot_id": "CNPS39",
+      "name": "CNPS39 V2 MACD SAR PULLBACK",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/7zayj0w3m8g8degajj13",
+      "zalo_group_name": "Phaisinh.Online - CNPS39 V2 MACD SAR PULLBACK"
+    },
+    {
+      "bot_id": "CNPS40",
+      "name": "CNPS40 V1.2 VP VALUE AREA FIXED CORE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/bhkbtu17q5jtrl1y8eqc",
+      "zalo_group_name": "Phaisinh.Online - CNPS40 V1.2 VP VALUE AREA FIXED CORE"
+    },
+    {
+      "bot_id": "CNPS41",
+      "name": "CNPS41 DYNAMIC GRID TREND REVERSION",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/he9g5c16zjanyokz9py1",
+      "zalo_group_name": "Phaisinh.Online - CNPS41 DYNAMIC GRID TREND REVERSION"
+    },
+    {
+      "bot_id": "CNPS42",
+      "name": "CNPS42 EXTERNAL LIQUIDITY SWEEP",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/697hha3rz6uwaeh7mffl",
+      "zalo_group_name": "Phaisinh.Online - CNPS42 EXTERNAL LIQUIDITY SWEEP"
+    },
+    {
+      "bot_id": "CNPS43",
+      "name": "CNPS43 ORB SMART TRAIL",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/mxuoe6k67haiaosirsaw",
+      "zalo_group_name": "Phaisinh.Online - CNPS43 ORB SMART TRAIL"
+    },
+    {
+      "bot_id": "CNPS44",
+      "name": "CNPS44 OPEN LEGACY V2 QUALITY",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/zzxp0olcihtifnlbevfg",
+      "zalo_group_name": "Phaisinh.Online - CNPS44 OPEN LEGACY V2 QUALITY"
+    },
+    {
+      "bot_id": "CNPS45",
+      "name": "CNPS45 TREND PULLBACK RE-ENTRY V3 ACTIVE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/f6nxlyj14r4jlpjlrrnt",
+      "zalo_group_name": "Phaisinh.Online - CNPS45 TREND PULLBACK RE-ENTRY V3 ACTIVE"
+    },
+    {
+      "bot_id": "CNPS46",
+      "name": "CNPS46 ADAPTIVE TREND MATRIX",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ssiayq9miqy1bugq1h3j",
+      "zalo_group_name": "Phaisinh.Online - CNPS46 ADAPTIVE TREND MATRIX"
+    },
+    {
+      "bot_id": "CNPS47",
+      "name": "CNPS47 GHOST RAIL V2 RE-ENTRY",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/zhctdf5ytjjzygtjhsnu",
+      "zalo_group_name": "Phaisinh.Online - CNPS47 GHOST RAIL V2 RE-ENTRY"
+    },
+    {
+      "bot_id": "CNPS48",
+      "name": "CNPS48 IMPULSE FIB DOUBLE MACD V3 SOURCE FREQUENCY",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/gutb3fdahspk7xhj12bv",
+      "zalo_group_name": "Phaisinh.Online - CNPS48 IMPULSE FIB DOUBLE MACD V3 SOURCE FREQUENCY"
+    },
+    {
+      "bot_id": "CNPS49",
+      "name": "CNPS49 DAILY OPEN GRID V2 ADAPTIVE REGIME",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/5zevjfbiwx7fhr0gdzbi",
+      "zalo_group_name": "Phaisinh.Online - CNPS49 DAILY OPEN GRID V2 ADAPTIVE REGIME"
+    },
+    {
+      "bot_id": "CNPS50",
+      "name": "CNPS50 TREND ANALYSIS V2 QUALITY RE-ENTRY",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/ozhbwxwy6kzu2791nbmd",
+      "zalo_group_name": "Phaisinh.Online - CNPS50 TREND ANALYSIS V2 QUALITY RE-ENTRY"
+    },
+    {
+      "bot_id": "CNPS51",
+      "name": "CNPS51 VWAP MEAN REVERSION V4 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/4cztksxhvomddxzrx6lt",
+      "zalo_group_name": "Phaisinh.Online - CNPS51 VWAP MEAN REVERSION V4 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS52",
+      "name": "CNPS52 SUPER ENVOLVENTE V2 QUALITY BREAKOUT - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/w4oym1r8yy6ua4fuwkyq",
+      "zalo_group_name": "Phaisinh.Online - CNPS52 SUPER ENVOLVENTE V2 QUALITY BREAKOUT - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS53",
+      "name": "CNPS53 RANGE FILTER V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/avvsnmzweeznw25ythns",
+      "zalo_group_name": "Phaisinh.Online - CNPS53 RANGE FILTER V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS54",
+      "name": "CNPS54 APEX FLOW TREND V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/vbdpdyqwqbkzqydeu6a9",
+      "zalo_group_name": "Phaisinh.Online - CNPS54 APEX FLOW TREND V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS55",
+      "name": "CNPS55 INNOVATION KALMAN V2.1 FIXED - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/7lvwb7e6tokvrdt1f0ug",
+      "zalo_group_name": "Phaisinh.Online - CNPS55 INNOVATION KALMAN V2.1 FIXED - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS56",
+      "name": "CNPS56 LIQUIDITY SWEEP V4 ACTIVE BALANCED - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/sno3uqabdormndkud4fn",
+      "zalo_group_name": "Phaisinh.Online - CNPS56 LIQUIDITY SWEEP V4 ACTIVE BALANCED - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS57",
+      "name": "CNPS57 FAILED INITIAL BALANCE AUCTION V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/1r7xxazo7azt0til5u5w",
+      "zalo_group_name": "Phaisinh.Online - CNPS57 FAILED INITIAL BALANCE AUCTION V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS58",
+      "name": "CNPS58 BASIS TREND CONTRADICTION V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/z9mceh7fq2dmnjahpbdp",
+      "zalo_group_name": "Phaisinh.Online - CNPS58 BASIS TREND CONTRADICTION V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS59",
+      "name": "CNPS59 EFFORT VS RESULT V2 - PRESSURE FAILURE - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/x5akmjxxjsmprcafnz4j",
+      "zalo_group_name": "Phaisinh.Online - CNPS59 EFFORT VS RESULT V2 - PRESSURE FAILURE - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS60",
+      "name": "CNPS60 OPENING RANGE ACCEPTANCE V2 - CLEAN - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/qb8d1uzmphhgrz81s7x5",
+      "zalo_group_name": "Phaisinh.Online - CNPS60 OPENING RANGE ACCEPTANCE V2 - CLEAN - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS61",
+      "name": "CNPS61 VOLATILITY COMPRESSION RELEASE V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/cqrjcludlqywcgghvdgz",
+      "zalo_group_name": "Phaisinh.Online - CNPS61 VOLATILITY COMPRESSION RELEASE V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS62",
+      "name": "CNPS62 LUNCH REOPEN RESET V1.1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/eogfcy9p1tzdjzo2ufbm",
+      "zalo_group_name": "Phaisinh.Online - CNPS62 LUNCH REOPEN RESET V1.1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS63",
+      "name": "CNPS63 RELATIVE VOLUME EXPANSION V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/iddkgdzc7kpgf8shwhow",
+      "zalo_group_name": "Phaisinh.Online - CNPS63 RELATIVE VOLUME EXPANSION V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS64",
+      "name": "CNPS64 VALUE MIGRATION V2 ACTIVE HYBRID - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/nyrtzxxypsqh8kms9asg",
+      "zalo_group_name": "Phaisinh.Online - CNPS64 VALUE MIGRATION V2 ACTIVE HYBRID - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS65",
+      "name": "CNPS65 DIRECTIONAL VELOCITY ASYMMETRY V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/hdz0nsbouuknkuyfe92f",
+      "zalo_group_name": "Phaisinh.Online - CNPS65 DIRECTIONAL VELOCITY ASYMMETRY V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS66",
+      "name": "CNPS66 VWAP ELASTIC REVERSION V1 - VN30F1M",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/gm9mcncebhvino2dxsjy",
+      "zalo_group_name": "Phaisinh.Online - CNPS66 VWAP ELASTIC REVERSION V1 - VN30F1M"
+    },
+    {
+      "bot_id": "CNPS67",
+      "name": "CNPS67 DONCHIAN-BREAKOUT",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/lqn8whgmix1cdiyv9ie4",
+      "zalo_group_name": "Phaisinh.Online - CNPS67 DONCHIAN-BREAKOUT"
+    },
+    {
+      "bot_id": "CNPS68",
+      "name": "CNPS68 SUPERTREND-FLIP",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/xkekdowkmdc4zglcxsjw",
+      "zalo_group_name": "Phaisinh.Online - CNPS68 SUPERTREND-FLIP"
+    },
+    {
+      "bot_id": "CNPS69",
+      "name": "CNPS69 TRIPLE EMA ALIGNMENT V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/qmmqrgrcpcv6s6n1l7wd",
+      "zalo_group_name": "Phaisinh.Online - CNPS69 TRIPLE EMA ALIGNMENT V2"
+    },
+    {
+      "bot_id": "CNPS70",
+      "name": "CNPS70 ADX TREND ACCELERATION",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/rvpbhyhnn6hakjpleooi",
+      "zalo_group_name": "Phaisinh.Online - CNPS70 ADX TREND ACCELERATION"
+    },
+    {
+      "bot_id": "CNPS71",
+      "name": "CNPS71 KELTNER EXPANSION",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/pxamceyrwuiluzamkb3j",
+      "zalo_group_name": "Phaisinh.Online - CNPS71 KELTNER EXPANSION"
+    },
+    {
+      "bot_id": "CNPS72",
+      "name": "CNPS72 LINEAR REGRESSION SLOPE",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/efjrftt6gzmifrylz9tr",
+      "zalo_group_name": "Phaisinh.Online - CNPS72 LINEAR REGRESSION SLOPE"
+    },
+    {
+      "bot_id": "CNPS73",
+      "name": "CNPS73 BOLLINGER BAND RE-ENTRY",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/tyqh0qulbtpnxy7vloic",
+      "zalo_group_name": "Phaisinh.Online - CNPS73 BOLLINGER BAND RE-ENTRY"
+    },
+    {
+      "bot_id": "CNPS74",
+      "name": "CNPS74 RSI FAILURE SWING V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/vkjqhfxaxwrepo7u65ni",
+      "zalo_group_name": "Phaisinh.Online - CNPS74 RSI FAILURE SWING V2"
+    },
+    {
+      "bot_id": "CNPS75",
+      "name": "CNPS75 CCI EXTREME REVERSAL",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/nnwmaehegv4qxdv6cbrh",
+      "zalo_group_name": "Phaisinh.Online - CNPS75 CCI EXTREME REVERSAL"
+    },
+    {
+      "bot_id": "CNPS76",
+      "name": "CNPS76 VWAP Z-SCORE REVERSION",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/mcskxylzxnswhfglqde0",
+      "zalo_group_name": "Phaisinh.Online - CNPS76 VWAP Z-SCORE REVERSION"
+    },
+    {
+      "bot_id": "CNPS77",
+      "name": "CNPS77 CONNORS RSI TREND PULLBACK V3",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/56kvrygxekimrlehu7ah",
+      "zalo_group_name": "Phaisinh.Online - CNPS77 CONNORS RSI TREND PULLBACK V3"
+    },
+    {
+      "bot_id": "CNPS78",
+      "name": "CNPS78 BOLLINGER SQUEEZE FAKEOUT V3",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/bld1x59wf3davmoqkjsa",
+      "zalo_group_name": "Phaisinh.Online - CNPS78 BOLLINGER SQUEEZE FAKEOUT V3"
+    },
+    {
+      "bot_id": "CNPS79",
+      "name": "CNPS79 LIQUIDITY SWEEP REVERSAL V2.1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/p3bgsbmffjhtczaqclun",
+      "zalo_group_name": "Phaisinh.Online - CNPS79 LIQUIDITY SWEEP REVERSAL V2.1"
+    },
+    {
+      "bot_id": "CNPS80",
+      "name": "CNPS80 BREAK OF STRUCTURE RETEST",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/geh3rk8e2jewjvmdx61m",
+      "zalo_group_name": "Phaisinh.Online - CNPS80 BREAK OF STRUCTURE RETEST"
+    },
+    {
+      "bot_id": "CNPS81",
+      "name": "CNPS81 INSIDE BAR BREAKOUT",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/anjhijvqsmkmfwt6jjgt",
+      "zalo_group_name": "Phaisinh.Online - CNPS81 INSIDE BAR BREAKOUT"
+    },
+    {
+      "bot_id": "CNPS82",
+      "name": "CNPS82 OUTSIDE BAR REVERSAL V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/vtsylegdgn4koqqwxcsd",
+      "zalo_group_name": "Phaisinh.Online - CNPS82 OUTSIDE BAR REVERSAL V1"
+    },
+    {
+      "bot_id": "CNPS83",
+      "name": "CNPS83 THREE-BAR REVERSAL V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/szyrkrwyd1slzy9bpb0j",
+      "zalo_group_name": "Phaisinh.Online - CNPS83 THREE-BAR REVERSAL V2"
+    },
+    {
+      "bot_id": "CNPS84",
+      "name": "CNPS84 COMPRESSION EXPANSION V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/g9ngydbygkbyq3mcudah",
+      "zalo_group_name": "Phaisinh.Online - CNPS84 COMPRESSION EXPANSION V1"
+    },
+    {
+      "bot_id": "CNPS85",
+      "name": "CNPS85 VOLUME CLIMAX REVERSAL V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/uoia0go8hkmgbeyv0rc0",
+      "zalo_group_name": "Phaisinh.Online - CNPS85 VOLUME CLIMAX REVERSAL V1"
+    },
+    {
+      "bot_id": "CNPS86",
+      "name": "CNPS86 OBV DIVERGENCE BREAK V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/l4acr5coxfg41j50xq4p",
+      "zalo_group_name": "Phaisinh.Online - CNPS86 OBV DIVERGENCE BREAK V1"
+    },
+    {
+      "bot_id": "CNPS87",
+      "name": "CNPS87 MFI EXHAUSTION REVERSAL V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/yb4dqufmxrlna0oemjtc",
+      "zalo_group_name": "Phaisinh.Online - CNPS87 MFI EXHAUSTION REVERSAL V2"
+    },
+    {
+      "bot_id": "CNPS88",
+      "name": "CNPS88 EFFORT VS RESULT REVERSAL V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/hthsajuzg3ixpg4ll1ka",
+      "zalo_group_name": "Phaisinh.Online - CNPS88 EFFORT VS RESULT REVERSAL V1"
+    },
+    {
+      "bot_id": "CNPS89",
+      "name": "CNPS89 VOLUME-WEIGHTED MOMENTUM V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/7dl4tjly7pznmde1ubir",
+      "zalo_group_name": "Phaisinh.Online - CNPS89 VOLUME-WEIGHTED MOMENTUM V1"
+    },
+    {
+      "bot_id": "CNPS90",
+      "name": "CNPS90 OPENING RANGE BREAKOUT V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/zn0wf7n7swl1ybyvg5s9",
+      "zalo_group_name": "Phaisinh.Online - CNPS90 OPENING RANGE BREAKOUT V2"
+    },
+    {
+      "bot_id": "CNPS91",
+      "name": "CNPS91 OPENING RANGE FAILED BREAK V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/h5vpeuvuwiyyt9bfpdcb",
+      "zalo_group_name": "Phaisinh.Online - CNPS91 OPENING RANGE FAILED BREAK V1"
+    },
+    {
+      "bot_id": "CNPS92",
+      "name": "CNPS92 PDH PDL SWEEP DELAYED RECLAIM V2",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/q112vclxhtndav7n4lwn",
+      "zalo_group_name": "Phaisinh.Online - CNPS92 PDH PDL SWEEP DELAYED RECLAIM V2"
+    },
+    {
+      "bot_id": "CNPS93",
+      "name": "CNPS93 PREVIOUS DAY CLOSE RECLAIM V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/fwroeqtkcvracx6f1jhi",
+      "zalo_group_name": "Phaisinh.Online - CNPS93 PREVIOUS DAY CLOSE RECLAIM V1"
+    },
+    {
+      "bot_id": "CNPS94",
+      "name": "CNPS94 INITIAL BALANCE EXTENSION V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/7yke0oztelhmpwxwhdiz",
+      "zalo_group_name": "Phaisinh.Online - CNPS94 INITIAL BALANCE EXTENSION V1"
+    },
+    {
+      "bot_id": "CNPS95",
+      "name": "CNPS95 ATR VOLATILITY EXPANSION V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/jeilgevlvjra384z4iaj",
+      "zalo_group_name": "Phaisinh.Online - CNPS95 ATR VOLATILITY EXPANSION V1"
+    },
+    {
+      "bot_id": "CNPS96",
+      "name": "CNPS96 CHOPPINESS REGIME BREAKOUT V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/xgxbi74tvp5i0npp0ndl",
+      "zalo_group_name": "Phaisinh.Online - CNPS96 CHOPPINESS REGIME BREAKOUT V1"
+    },
+    {
+      "bot_id": "CNPS97",
+      "name": "CNPS97 EFFICIENCY RATIO TREND ENTRY V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/0fqgfwxcljbrimue2sst",
+      "zalo_group_name": "Phaisinh.Online - CNPS97 EFFICIENCY RATIO TREND ENTRY V1"
+    },
+    {
+      "bot_id": "CNPS98",
+      "name": "CNPS98 NR7 RANGE EXPANSION V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/8nclszy8vm4gxi8hvawq",
+      "zalo_group_name": "Phaisinh.Online - CNPS98 NR7 RANGE EXPANSION V1"
+    },
+    {
+      "bot_id": "CNPS99",
+      "name": "CNPS99 HTF PULLBACK",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/w9wl7pbmfxgwdkehrpek",
+      "zalo_group_name": "Phaisinh.Online - CNPS99 HTF PULLBACK"
+    },
+    {
+      "bot_id": "CNPS100",
+      "name": "CNPS100 HTF RSI REGIME LTF TRIGGER V1",
+      "strategy_type": "short",
+      "timeframe": "m5",
+      "zalo_link": "https://zalo.me/g/q6jvxsi4uikyurcppnu4",
+      "zalo_group_name": "Phaisinh.Online - CNPS100 HTF RSI REGIME LTF TRIGGER V1"
+    }
+  ]
+}
