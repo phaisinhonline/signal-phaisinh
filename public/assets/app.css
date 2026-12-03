@@ -254,6 +254,25 @@ details.waiting > summary small { font-weight: 500; color: var(--ink-muted); }
 .vote-btn.sm svg { width: 14px; height: 14px; }
 .lb-row .c-vote { text-align: right; }
 
+/* ---------- Bot được yêu thích & Danh sách nhóm Zalo ---------- */
+.fav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fav-card { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: var(--radius-md); background: var(--bg-surface); }
+.fav-top { display: flex; align-items: center; gap: 8px; }
+.fav-rank { font-size: 12px; font-weight: 800; color: var(--brand-primary); }
+.fav-name { font-weight: 700; font-size: 14.5px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-name:hover { color: var(--brand-primary); }
+.fav-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.zalo-dir { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.zalo-item { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line-normal); border-radius: var(--radius-md); background: var(--bg-surface); }
+.zalo-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.zalo-item h3 { font-size: 1rem; font-weight: 700; }
+.zalo-item h3 a { text-decoration: none; }
+.zalo-item h3 a:hover { color: var(--brand-primary); }
+.zalo-item p { font-size: 13px; }
+.zalo-item-act { margin-top: auto; padding-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.zalo-item-act .cta { height: 36px; padding: 0 14px; font-size: 13px; }
+.zalo-item-act .btn-ghost { min-height: 36px; padding: 4px 12px; font-size: 13px; }
+
 /* ---------- Kênh nhận tín hiệu ---------- */
 .join { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .join-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--line-normal); border-radius: var(--radius-md); text-decoration: none; background: var(--bg-surface); transition: border-color .15s, box-shadow .15s; }
@@ -413,7 +432,7 @@ td.miss { color: var(--ink-faint); }
   .lb-row .wr { width: 40px; }
   .lb-row .sub { white-space: normal; }
   [data-lbl]::before { content: attr(data-lbl); display: block; font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
-  .join { grid-template-columns: 1fr; }
+  .join, .fav-grid, .zalo-dir { grid-template-columns: 1fr; }
   .calc { grid-template-columns: 1fr 1fr; }
   .pos-banner { grid-template-columns: 1fr; }
   .zalo-card { grid-template-columns: 1fr; align-items: start; padding: 16px; }

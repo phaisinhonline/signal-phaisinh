@@ -1,6 +1,6 @@
 import {
   api, priceFeed, initTheme, initQuickSearch, createVoteClient, toast, marketSession, POINT_VALUE,
-  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum, safeUrl,
+  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtTimeSec, fmtAgo, tone, esc, isNum, safeUrl,
   sideOf, sideTag, floatPts, PERIOD_LABEL, parseVnTime,
 } from './common.js';
 
@@ -145,12 +145,34 @@ function renderEquity(points) {
   const color = last >= 0 ? 'var(--pos)' : 'var(--neg)';
   const area = `${line}L${x(cum.length - 1).toFixed(1)},${y(Math.max(min, Math.min(max, 0))).toFixed(1)}L${x(0).toFixed(1)},${y(Math.max(min, Math.min(max, 0))).toFixed(1)}Z`;
   const dots = cum.length <= 60 ? cum.slice(1).map((v, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="var(--bg-page)" stroke="${pts[i] >= 0 ? 'var(--pos)' : 'var(--neg)'}" stroke-width="1.8"/>`).join('') : '';
+  const eqAnnots = [];
+  const addEqLabel = (idx, text, dy = -8, col = 'var(--ink-primary)', anchor = 'middle') => {
+    const lx = Math.max(L + 18, Math.min(W - R - 18, x(idx)));
+    const ly = Math.max(T + 12, Math.min(H - B - 6, y(cum[idx]) + dy));
+    eqAnnots.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" font-weight="700" text-anchor="${anchor}" fill="${col}">${text}</text>`);
+  };
+  if (pts.length <= 12) {
+    for (let i = 1; i < cum.length; i++) {
+      const c = cum[i] >= 0 ? 'var(--pos)' : 'var(--neg)';
+      addEqLabel(i, fmtSigned(cum[i]), i === cum.length - 1 ? -10 : (cum[i] >= cum[i - 1] ? -8 : 14), c, i === cum.length - 1 ? 'end' : 'middle');
+    }
+  } else {
+    let maxI = 1, minI = 1;
+    for (let i = 2; i < cum.length; i++) {
+      if (cum[i] > cum[maxI]) maxI = i;
+      if (cum[i] < cum[minI]) minI = i;
+    }
+    if (maxI !== cum.length - 1 && cum[maxI] > 0) addEqLabel(maxI, `Đỉnh ${fmtSigned(cum[maxI])}`, -8, 'var(--pos)');
+    if (minI !== cum.length - 1 && minI !== maxI && cum[minI] < 0) addEqLabel(minI, `Đáy ${fmtSigned(cum[minI])}`, 14, 'var(--neg)');
+    addEqLabel(cum.length - 1, `${fmtSigned(last)} điểm`, last >= 0 ? -9 : 14, color, 'end');
+  }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lãi/lỗ lũy kế ${fmtSigned(last)} điểm sau ${pts.length} lệnh">
     ${grid.join('')}
     <line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--line-strong)" stroke-dasharray="4 4"/>
     <path d="${area}" fill="${color}" opacity=".08"/>
     <path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${dots}
+    ${eqAnnots.join('')}
     <text x="${L}" y="${H - 6}" font-size="11" fill="var(--ink-muted)">Lệnh 1</text>
     <text x="${W - R}" y="${H - 6}" font-size="11" text-anchor="end" fill="var(--ink-muted)">Lệnh ${pts.length}</text>
     <line id="eq-cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-faint)" opacity="0"/>
@@ -322,25 +344,63 @@ async function renderIntradayChart() {
     tpslLines.push(`<line x1="${L}" x2="${W - R}" y1="${ys}" y2="${ys}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".75"/>`);
   }
 
-  // Đoạn nối các lệnh vào -> ra trong phiên
+  // Vùng giữ vị thế LONG / SHORT (mảng nền phân biệt thời gian giữ lệnh) & đoạn nối lệnh đóng
+  const zoneBands = [];
   const tradeSegs = [];
-  for (let i = 1; i < daySigs.length; i++) {
-    const prev = daySigs[i - 1], curr = daySigs[i];
-    if (isNum(curr.pnl_points)) {
-      const col = Number(curr.pnl_points) >= 0 ? 'var(--pos)' : 'var(--neg)';
-      tradeSegs.push(`<line x1="${x(prev.idx).toFixed(1)}" y1="${y(prev.px).toFixed(1)}" x2="${x(curr.idx).toFixed(1)}" y2="${y(curr.px).toFixed(1)}" stroke="${col}" stroke-width="2" stroke-dasharray="5 3" opacity=".85"/>`);
+  let activeHold = null;
+  for (let i = 0; i < daySigs.length; i++) {
+    const s = daySigs[i];
+    const ot = String(s.order_type || '').toUpperCase();
+    const isCloseOnly = ot === 'EXIT' || ot === 'CLOSE' || ot === 'TP' || ot === 'SL' || (Number(s.is_close) === 1 && ot !== 'REVERSE' && !(ot === 'ENTRY' && isNum(s.pnl_points)));
+    if (activeHold) {
+      const x1 = x(activeHold.idx), x2 = x(s.idx);
+      const bw = Math.max(2, x2 - x1);
+      const zCol = activeHold.side === 'BUY' ? 'var(--pos)' : 'var(--neg)';
+      zoneBands.push(`<rect x="${x1.toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${(H - T - B).toFixed(1)}" fill="${zCol}" opacity=".09"/>`);
+      if (bw >= 34) {
+        zoneBands.push(`<text x="${(x1 + bw / 2).toFixed(1)}" y="${T + 12}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${zCol}" opacity=".8">${activeHold.side === 'BUY' ? 'LONG' : 'SHORT'}</text>`);
+      }
+      if (isNum(s.pnl_points)) {
+        const sc = Number(s.pnl_points) >= 0 ? 'var(--pos)' : 'var(--neg)';
+        tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y(activeHold.px).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y(s.px).toFixed(1)}" stroke="${sc}" stroke-width="2" stroke-dasharray="5 3" opacity=".85"/>`);
+      }
+      activeHold = null;
+    }
+    if (!isCloseOnly && (s.side === 'BUY' || s.side === 'SELL')) {
+      activeHold = s;
+    }
+  }
+  if (activeHold && (openSide || daySigs.length)) {
+    const x1 = x(activeHold.idx), x2 = x(bars.length - 1);
+    const bw = Math.max(2, x2 - x1);
+    const zCol = activeHold.side === 'BUY' ? 'var(--pos)' : 'var(--neg)';
+    zoneBands.push(`<rect x="${x1.toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${(H - T - B).toFixed(1)}" fill="${zCol}" opacity=".09"/>`);
+    if (bw >= 34) {
+      zoneBands.push(`<text x="${(x1 + bw / 2).toFixed(1)}" y="${T + 12}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${zCol}" opacity=".8">${activeHold.side === 'BUY' ? 'LONG' : 'SHORT'}</text>`);
     }
   }
 
+  const placedLabels = [];
   const markers = daySigs.map((s) => {
     const cx = x(s.idx), cy = y(s.px);
+    let shape = '';
     if (s.side === 'BUY') {
-      return `<polygon points="${cx.toFixed(1)},${(cy - 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)}" fill="var(--pos)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+      shape = `<polygon points="${cx.toFixed(1)},${(cy - 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy + 4.5).toFixed(1)}" fill="var(--pos)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    } else if (s.side === 'SELL') {
+      shape = `<polygon points="${cx.toFixed(1)},${(cy + 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)}" fill="var(--neg)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    } else {
+      shape = `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="var(--ink-secondary)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
     }
-    if (s.side === 'SELL') {
-      return `<polygon points="${cx.toFixed(1)},${(cy + 6).toFixed(1)} ${(cx - 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)} ${(cx + 5.5).toFixed(1)},${(cy - 4.5).toFixed(1)}" fill="var(--neg)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    const ly = s.side === 'BUY' ? Math.min(H - B - 4, cy + 16) : Math.max(T + 11, cy - 10);
+    const lx = Math.max(L + 22, Math.min(W - R - 22, cx));
+    const overlaps = placedLabels.some((p) => Math.abs(p.x - lx) < 46 && Math.abs(p.y - ly) < 12);
+    let lbl = '';
+    if (!overlaps) {
+      placedLabels.push({ x: lx, y: ly });
+      const col = s.side === 'BUY' ? 'var(--pos)' : s.side === 'SELL' ? 'var(--neg)' : 'var(--ink-secondary)';
+      lbl = `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="9.5" font-weight="700" text-anchor="middle" fill="${col}">${fmt(s.px, 1)}</text>`;
     }
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="var(--ink-secondary)" stroke="var(--bg-page)" stroke-width="1.5"/>`;
+    return shape + lbl;
   }).join('');
 
   const xStep = Math.max(1, Math.floor((bars.length - 1) / 5));
@@ -353,6 +413,7 @@ async function renderIntradayChart() {
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diễn biến giá VN30F1M và điểm lệnh phiên ${esc(dayStr)}">
     <defs><linearGradient id="id-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${lineCol}" stop-opacity=".22"/><stop offset="100%" stop-color="${lineCol}" stop-opacity="0"/></linearGradient></defs>
+    ${zoneBands.join('')}
     ${grid.join('')}
     ${refLine}
     ${tpslLines.join('')}
@@ -429,7 +490,7 @@ function renderSignals() {
       reason = s.comment;
     }
     return `<tr>
-      <td title="${esc(s.created_at || '')}">${fmtTime(s.created_at)}</td>
+      <td title="${esc(s.created_at || '')}">${fmtTimeSec(s.created_at)}</td>
       <td class="l">${actionLabel(s)}</td>
       <td class="l">${side ? sideTag(side) : '<span class="t-faint">–</span>'}</td>
       <td>${fmt(s.price)}</td>

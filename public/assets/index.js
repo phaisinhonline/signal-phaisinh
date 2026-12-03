@@ -73,6 +73,7 @@ function render() {
   renderSummary();
   renderOpen();
   renderTopBots();
+  renderFavBots();
   renderLeaderboard();
 }
 
@@ -199,6 +200,33 @@ function updateVoteEls(id, count) {
     const num = btn.querySelector('.v-num');
     if (num) num.textContent = new Intl.NumberFormat('vi-VN').format(count);
   });
+  renderFavBots();
+}
+
+function renderFavBots() {
+  const box = $('fav-list');
+  if (!box || !state.bots.length) return;
+  const sorted = [...state.bots]
+    .sort((a, b) => (votes.get(b.bot_id) - votes.get(a.bot_id)) || (a._order - b._order));
+  const withVotes = sorted.filter((b) => votes.get(b.bot_id) > 0);
+  const picks = (withVotes.length ? withVotes : sorted).slice(0, 6);
+  box.innerHTML = picks.map((b, i) => {
+    const vc = votes.get(b.bot_id);
+    const s = sideOf(b.current_side);
+    const trades = Number(b.total_trades || 0);
+    return `<div class="fav-card">
+      <div class="fav-top">
+        <span class="fav-rank">#${i + 1}</span>
+        <span class="mono t-muted" style="font-size:12px">${esc(b.bot_id)}</span>
+        <button type="button" class="vote-btn sm ${vc > 0 ? 'has-votes' : ''}" data-vote="${esc(b.bot_id)}" aria-label="Bình chọn ${esc(b.name)}" style="margin-left:auto">${HEART_SVG}<span class="v-num num">${new Intl.NumberFormat('vi-VN').format(vc)}</span></button>
+      </div>
+      <a class="fav-name" href="/bot/${encodeURIComponent(b.bot_id)}">${esc(b.name)}</a>
+      <div class="fav-meta">
+        ${s ? sideTag(s) : '<span class="t-faint">Đứng ngoài</span>'}
+        <span class="num ${tone(b.pnl_points)}">${trades ? fmtSigned(b.pnl_points) + ' điểm' : 'Chưa đóng lệnh'}</span>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 const votes = createVoteClient(updateVoteEls);

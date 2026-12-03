@@ -27,7 +27,7 @@ const BOT_FIELDS = ['bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 
 const LB_FIELDS = ['rank', 'bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'category', 'category_label', 'phaisinh_post_url',
   'current_side', 'open_price', 'open_time', 'current_tp', 'current_sl', 'pnl_points', 'pnl_money', 'win_count', 'loss_count',
   'total_trades', 'win_rate', 'profit_factor', 'max_drawdown', 'score_composite', 'sparkline', 'total_signals'];
-const LIST_FIELDS = ['bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'category', 'category_label', 'phaisinh_post_url', 'is_active',
+const LIST_FIELDS = ['bot_id', 'name', 'platform', 'strategy_type', 'timeframe', 'category', 'category_label', 'phaisinh_post_url', 'zalo_link', 'zalo_group_name', 'is_active',
   'current_side', 'open_price', 'open_time', 'current_tp', 'current_sl', 'win_count', 'loss_count', 'total_trades', 'win_rate', 'total_signals', 'last_signal_time'];
 const POS_FIELDS = ['current_side', 'open_price', 'open_time', 'current_tp', 'current_sl', 'updated_at', 'win_count', 'loss_count', 'total_trades', 'pnl_points_closed'];
 const SCORE_FIELDS = ['pnl_points', 'pnl_money', 'win_count', 'loss_count', 'total_trades', 'win_rate', 'profit_factor', 'max_drawdown', 'score_composite', 'sparkline', 'updated_at'];

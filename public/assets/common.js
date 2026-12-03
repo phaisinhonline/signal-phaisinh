@@ -74,13 +74,20 @@ export function parseVnTime(s) {
   if (m) return new Date(`${m[3]}-${pad(m[2])}-${pad(m[1])}T${pad(m[4])}:${m[5]}:00+07:00`);
   return null;
 }
-const vnParts = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]));
+const vnParts = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]));
 export function fmtTime(s) {
   const d = s instanceof Date ? s : parseVnTime(s);
   if (!d) return s ? esc(s) : '–';
   const p = vnParts(d), now = vnParts(new Date());
   const hm = `${p.hour}:${p.minute}`;
   return p.day === now.day && p.month === now.month && p.year === now.year ? hm : `${p.day}/${p.month} ${hm}`;
+}
+export function fmtTimeSec(s) {
+  const d = s instanceof Date ? s : parseVnTime(s);
+  if (!d) return s ? esc(s) : '–';
+  const p = vnParts(d), now = vnParts(new Date());
+  const hms = `${p.hour}:${p.minute}:${p.second}`;
+  return p.day === now.day && p.month === now.month && p.year === now.year ? hms : `${p.day}/${p.month} ${hms}`;
 }
 export function fmtAgo(s) {
   const d = s instanceof Date ? s : parseVnTime(s);
