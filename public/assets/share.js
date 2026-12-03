@@ -7,22 +7,26 @@ import { qrMatrix } from './qr.js';
 const W = 1080, H = 1920, PAD = 64, INNER = W - PAD * 2;
 const SITE = 'https://signal.phaisinh.online';
 const HOST = 'signal.phaisinh.online';
-const LOGO_URL = 'https://phaisinh.online/brand/logo-phaisinh.png';
+const LOGO_SRC = {
+  light: '/assets/poster-logo.png',
+  dark: '/assets/poster-logo-light.png',
+};
 const FONT = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-let brandLogo = null;
+const brandLogos = {};
 function loadBrandLogo() {
-  if (brandLogo) return Promise.resolve(brandLogo);
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const done = (ok) => { if (ok) brandLogo = img; resolve(ok ? img : null); };
-    const t = setTimeout(() => done(false), 1500);
-    img.onload = () => { clearTimeout(t); done(true); };
-    img.onerror = () => { clearTimeout(t); done(false); };
-    img.src = LOGO_URL;
-  });
+  return Promise.all(['light', 'dark'].map((theme) => {
+    if (brandLogos[theme]) return Promise.resolve(brandLogos[theme]);
+    return new Promise((resolve) => {
+      const img = new Image();
+      const done = (ok) => { if (ok) brandLogos[theme] = img; resolve(ok ? img : null); };
+      const t = setTimeout(() => done(false), 2500);
+      img.onload = () => { clearTimeout(t); done(true); };
+      img.onerror = () => { clearTimeout(t); done(false); };
+      img.src = LOGO_SRC[theme];
+    });
+  }));
 }
-const QR_DEFAULT = 100;         // cạnh mã QR (px trên ảnh 1080 rộng)
+const QR_DEFAULT = 120;         // cạnh mã QR (px trên ảnh 1080 rộng)
 let qrSize = QR_DEFAULT;
 const HEAD_Y = 40;              // mép trên mã QR
 const BOTTOM = H - 92;          // nội dung phải kết thúc trước mốc này (chừa dòng miễn trừ)
@@ -204,9 +208,21 @@ const DECOR = {
   log: (ctx, P, a) => { glow(ctx, W, 0, 900, P.brand, a); },
   live: (ctx, P, a, c) => { glow(ctx, W * 0.3, 560, 900, c || P.brand, a); },
 };
-// Đầu ảnh: một dòng địa chỉ web (kiêm logo) + mã QR nhỏ góc phải. Thời điểm gộp vào dòng nhãn của tiêu đề.
+function drawDateBlock(ctx, P, tNow, left, right, qy, box) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(tNow && tNow.iso || ''));
+  if (!m) return;
+  const day = m[3], rest = `/${m[2]}/${m[1]}`;
+  const wDay = measure(ctx, day, 800, 42, -0.5);
+  const wRest = measure(ctx, rest, 800, 42, -0.5);
+  const dx = Math.max(left, right - wDay - wRest);
+  const mid = qy + box / 2;
+  if (tNow.wd) txt(ctx, tNow.wd.toUpperCase(), right, mid - 12, { w: 700, size: 21, color: P.muted, align: 'right', ls: 2 });
+  txt(ctx, day, dx, mid + 34, { w: 800, size: 42, color: P.brand, ls: -0.5 });
+  txt(ctx, rest, dx + wDay, mid + 34, { w: 800, size: 42, color: P.ink, ls: -0.5 });
+}
+// Đầu ảnh: logo ảnh phaisinh.online bên trái + ngày tháng cạnh QR góc phải.
 let frame = { chip: '', live: false };
-function drawFrame(ctx, P, variant, chip, live, tint, qrUrl) {
+function drawFrame(ctx, P, variant, chip, live, tint, qrUrl, dateInfo) {
   frame = { chip, live };
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
   (DECOR[variant] || DECOR.rank)(ctx, P, P.dark ? 0.2 : 0.1, tint);
@@ -215,28 +231,28 @@ function drawFrame(ctx, P, variant, chip, live, tint, qrUrl) {
   // QR trên nền trắng (đủ tương phản cả ảnh tối), chừa viền trắng ≥ 2 ô để máy quét nhận diện
   const m = qrMatrix(qrUrl), n = m.length;
   const cell = Math.max(2, Math.floor(qs / (n + 4))), box = Math.max(qs, cell * (n + 4)), off = (box - cell * n) / 2;
-  rr(ctx, qx + qs - box, qy, box, box, Math.min(14, box / 8)); ctx.fillStyle = P.qrBg; ctx.fill();
+  const qrLeft = qx + qs - box;
+  rr(ctx, qrLeft, qy, box, box, Math.min(14, box / 8)); ctx.fillStyle = P.qrBg; ctx.fill();
   if (!P.dark) { ctx.lineWidth = 2; ctx.strokeStyle = P.line; ctx.stroke(); }
   ctx.fillStyle = P.qrInk;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) ctx.fillRect(qx + qs - box + off + x * cell, qy + off + y * cell, cell, cell);
-  // Logo chuẩn phaisinh.online bên trái, căn giữa theo chiều cao QR
-  if (brandLogo && brandLogo.naturalWidth > 0) {
-    const lh = 56;
-    const lw = Math.round((brandLogo.naturalWidth / brandLogo.naturalHeight) * lh);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) ctx.fillRect(qrLeft + off + x * cell, qy + off + y * cell, cell, cell);
+  // Logo chuẩn phaisinh.online bên trái (bản sáng / âm bản tối), căn giữa theo chiều cao QR
+  const logo = brandLogos[P.dark ? 'dark' : 'light'] || brandLogos.light;
+  let logoRight = PAD;
+  if (logo && logo.naturalWidth > 0) {
+    const lh = 80;
+    const lw = Math.round((logo.naturalWidth / logo.naturalHeight) * lh);
     const ly = qy + (box - lh) / 2;
-    if (P.dark) {
-      rr(ctx, PAD - 10, ly - 8, lw + 20, lh + 16, 14);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-    }
-    ctx.drawImage(brandLogo, PAD, ly, lw, lh);
+    ctx.drawImage(logo, PAD, ly, lw, lh);
+    logoRight = PAD + lw;
   } else {
-    const us = fitSize(ctx, 'phaisinh.online', 800, 44, 32, qx + qs - box - 32 - PAD, -1);
+    const us = fitSize(ctx, 'phaisinh.online', 800, 44, 32, qrLeft - 32 - PAD, -1);
     const by = qy + box / 2 + us * 0.36;
     let x = PAD;
     x += txt(ctx, 'phaisinh', x, by, { w: 800, size: us, color: P.ink, ls: -1 });
-    txt(ctx, '.online', x, by, { w: 800, size: us, color: P.brand, ls: -1 });
+    logoRight = x + txt(ctx, '.online', x, by, { w: 800, size: us, color: P.brand, ls: -1 });
   }
+  drawDateBlock(ctx, P, dateInfo || vnNow(), logoRight + 24, qrLeft - 24, qy, box);
   headTop = qy + box;
 }
 let headTop = 0;
