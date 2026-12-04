@@ -9,6 +9,7 @@ const favs = createFavStore();
 
 const state = {
   period: 'daily',
+  userPickedPeriod: false,
   positions: new Set(['BUY', 'SELL', 'FLAT']),
   strategyType: 'all',
   onlyFav: false,
@@ -27,7 +28,10 @@ const state = {
 
 // Đọc trạng thái từ URL (?ky=weekly) để chia sẻ đúng góc nhìn
 const params = new URLSearchParams(location.search);
-if (PERIOD_LABEL[params.get('ky')]) state.period = params.get('ky');
+if (PERIOD_LABEL[params.get('ky')]) {
+  state.period = params.get('ky');
+  state.userPickedPeriod = true;
+}
 
 const hasTrades = (b) => Number(b.total_trades) > 0;
 const isOpen = (b) => sideOf(b.current_side) !== '';
@@ -40,10 +44,18 @@ async function load() {
   clearTimeout(timer);
   state.loading = true;
   const period = state.period;
+  let fallbackWeekly = false;
   try {
     const j = await api(`/api/v1/bots/leaderboard?period=${period}&platform=tradingview&limit=150`);
     if (period !== state.period) return; // người dùng đã đổi kỳ
     const bots = rankBots(j.leaderboard || []).map((b, i) => ({ ...b, _order: i }));
+    if (period === 'daily' && !state.userPickedPeriod && !bots.some((b) => hasTrades(b) || isOpen(b))) {
+      state.period = 'weekly';
+      document.querySelectorAll('#period-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.period === 'weekly')));
+      if ($('poster-btn')) $('poster-btn').title = POSTER_LABEL.weekly;
+      fallbackWeekly = true;
+      return;
+    }
     notifyChanges(bots);
     state.bots = bots;
     state.loadedPeriod = period;
@@ -52,6 +64,7 @@ async function load() {
     state.error = 'Không tải được bảng xếp hạng. Đang thử lại…';
   } finally {
     state.loading = false;
+    if (fallbackWeekly) { load(); return; }
     render();
     const visible = !document.hidden;
     timer = setTimeout(load, visible && marketSession().open ? 15000 : 90000);
@@ -473,6 +486,7 @@ function onFeedState(s) {
 // ---------- Sự kiện ----------
 function setPeriod(p) {
   if (p === state.period) return;
+  state.userPickedPeriod = true;
   state.period = p;
   state.lastSides = null;
   state.bots = [];
