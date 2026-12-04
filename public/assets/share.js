@@ -504,11 +504,24 @@ function drawOverview(ctx, P, opts, variant) {
 }
 
 // ---------- Poster một bot ----------
-const REASON = { TP: 'Chốt lời', SL: 'Cắt lỗ', REVERSE: 'Đảo chiều', EOD: 'Đóng cuối phiên', TIME: 'Đóng cuối phiên', EXIT: 'Đóng lệnh', CLOSE: 'Đóng lệnh' };
+const REASON = {
+  TP: 'Chạm chốt lời',
+  SL: 'Chạm cắt lỗ',
+  BE: 'Chạm hòa vốn',
+  'HÒA VỐN': 'Chạm hòa vốn',
+  REVERSE: 'Đảo chiều',
+  EOD: 'Hết phiên',
+  EOD_ATC: 'Hết phiên',
+  'HẾT PHIÊN': 'Hết phiên',
+  TIME: 'Hết phiên',
+  EXIT: 'Đóng lệnh',
+  CLOSE: 'Đóng lệnh',
+};
 function sigAction(s) {
   const t = String(s.order_type || '').toUpperCase(), closing = isNum(s.pnl_points);
+  if (t === 'EXIT' || t === 'CLOSE') return { text: REASON[String(s.exit_reason || '').toUpperCase()] || s.exit_reason || 'Đóng lệnh', side: '' };
   if (t === 'REVERSE' || (t === 'ENTRY' && closing)) return { text: 'Đảo chiều', side: s.side };
-  if (closing || Number(s.is_close)) return { text: REASON[String(s.exit_reason || '').toUpperCase()] || 'Đóng lệnh', side: '' };
+  if (closing || Number(s.is_close)) return { text: REASON[String(s.exit_reason || '').toUpperCase()] || s.exit_reason || 'Đóng lệnh', side: '' };
   return { text: 'Vào lệnh', side: s.side || (/SHORT|SELL/i.test(s.comment || '') ? 'SELL' : /LONG|BUY/i.test(s.comment || '') ? 'BUY' : '') };
 }
 function botVariants(opts) {

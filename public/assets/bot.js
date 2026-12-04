@@ -23,8 +23,19 @@ const votes = createVoteClient((id, count) => {
 
 const GRAN_LABEL = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' };
 
-const ACTION = { ENTRY: 'Vào lệnh', EXIT: 'Thoát lệnh', CLOSE: 'Đóng lệnh', TP: 'Chốt lời', SL: 'Cắt lỗ', REVERSE: 'Đảo chiều' };
-const REASON = { EOD_ATC: 'Đóng cuối phiên 14:28', TP: 'Chạm chốt lời', SL: 'Chạm cắt lỗ', REVERSE: 'Đảo chiều' };
+const ACTION = { ENTRY: 'Vào lệnh', EXIT: 'Đóng lệnh', CLOSE: 'Đóng lệnh', TP: 'Chốt lời', SL: 'Cắt lỗ', REVERSE: 'Đảo chiều' };
+const REASON = {
+  EOD_ATC: 'Hết phiên',
+  EOD: 'Hết phiên',
+  'HẾT PHIÊN': 'Hết phiên',
+  TP: 'Chạm chốt lời',
+  SL: 'Chạm cắt lỗ',
+  BE: 'Chạm hòa vốn',
+  'HÒA VỐN': 'Chạm hòa vốn',
+  REVERSE: 'Đảo chiều',
+  EXIT: 'Đóng lệnh',
+  CLOSE: 'Đóng lệnh',
+};
 
 function botIdFromPath() {
   const m = location.pathname.match(/\/(?:bot|signal)\/([^/?#]+)/i);
@@ -548,10 +559,31 @@ async function renderIntradayChart() {
 // ---------- Nhật ký lệnh ----------
 function actionLabel(s) {
   const t = String(s.order_type || '').toUpperCase();
-  // Webhook hiện ghi lệnh đảo chiều là ENTRY kèm lãi/lỗ của vị thế cũ
+  if (t === 'EXIT' || t === 'CLOSE') return 'Đóng lệnh';
+  // Webhook cũ có thể ghi lệnh đảo chiều là ENTRY kèm lãi/lỗ của vị thế cũ
   if (t === 'REVERSE' || (t === 'ENTRY' && isNum(s.pnl_points))) return 'Đóng & đảo chiều';
   if (ACTION[t]) return ACTION[t];
   return Number(s.is_close) ? 'Đóng lệnh' : 'Vào lệnh';
+}
+function reasonLabel(s, side) {
+  const rawEr = String(s.exit_reason || '').trim();
+  let reason = REASON[rawEr.toUpperCase()] || rawEr;
+  if (!reason && (s.order_type === 'REVERSE' || (s.order_type === 'ENTRY' && isNum(s.pnl_points)))) {
+    reason = 'Đảo chiều';
+  }
+  if (!reason && s.comment) {
+    const cmt = String(s.comment).trim();
+    const mClose = cmt.match(/^(?:Đóng\s*lệnh|Dong\s*lenh)\s*[:\-–—]?\s*(.+)$/i);
+    if (/^Long$/i.test(cmt)) reason = 'Vào Long';
+    else if (/^Short$/i.test(cmt)) reason = 'Vào Short';
+    else if (mClose) reason = mClose[1].trim() || 'Đóng lệnh';
+    else reason = cmt;
+  }
+  if (!reason && !Number(s.is_close) && s.order_type !== 'EXIT' && s.order_type !== 'CLOSE') {
+    if (side === 'BUY') reason = 'Vào Long';
+    else if (side === 'SELL') reason = 'Vào Short';
+  }
+  return reason;
 }
 function renderSignals() {
   const sigs = state.bot.signals || [];
@@ -562,17 +594,12 @@ function renderSignals() {
   $('sig-body').innerHTML = sigs.map((s) => {
     let side = sideOf(s.side);
     if (!side && s.order_type) side = sideOf(s.order_type);
-    if (!side && s.comment) {
+    const isClosing = Number(s.is_close) || s.order_type === 'EXIT' || s.order_type === 'CLOSE';
+    if (!side && !isClosing && s.comment) {
       if (/SHORT|BÁN|SELL/i.test(s.comment)) side = 'SELL';
       else if (/LONG|MUA|BUY/i.test(s.comment)) side = 'BUY';
     }
-    let reason = REASON[String(s.exit_reason || '').toUpperCase()] || s.exit_reason || '';
-    if (!reason && (s.order_type === 'REVERSE' || (s.order_type === 'ENTRY' && isNum(s.pnl_points)))) {
-      reason = 'Đảo chiều';
-    }
-    if (!reason && s.comment) {
-      reason = s.comment;
-    }
+    const reason = reasonLabel(s, side);
     return `<tr>
       <td title="${esc(s.created_at || '')}">${fmtTimeSec(s.created_at)}</td>
       <td class="l">${actionLabel(s)}</td>
@@ -607,7 +634,7 @@ function exportCsv() {
   const sigs = b.signals || [];
   if (!sigs.length) { toast('Chưa có lệnh để xuất.'); return; }
   const head = ['Mã bot', 'Tên bot', 'Thời gian', 'Hành động', 'Hướng', 'Giá', 'Chốt lời', 'Cắt lỗ', 'Lý do', 'Lãi/lỗ (điểm)', 'Lãi/lỗ (đ/HĐ)'];
-  const rows = sigs.map((s) => [b.bot_id, b.name, s.created_at, actionLabel(s), sideOf(s.side), s.price, s.tp, s.sl, s.exit_reason || s.comment, s.pnl_points, isNum(s.pnl_points) ? Math.round(s.pnl_points * POINT_VALUE) : ''].map(q).join(','));
+  const rows = sigs.map((s) => [b.bot_id, b.name, s.created_at, actionLabel(s), sideOf(s.side), s.price, s.tp, s.sl, reasonLabel(s, sideOf(s.side)), s.pnl_points, isNum(s.pnl_points) ? Math.round(s.pnl_points * POINT_VALUE) : ''].map(q).join(','));
   const blob = new Blob(['\uFEFF' + [head.map(q).join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `nhat-ky-lenh-${b.bot_id}-${new Date().toISOString().slice(0, 10)}.csv` });
   document.body.appendChild(a); a.click(); a.remove();
