@@ -326,6 +326,7 @@ function nearestBarIdx(bars, tSec) {
 async function renderIntradayChart() {
   const box = $('intraday-chart'), tip = $('intraday-tip'), foot = $('intraday-foot');
   if (!box) return;
+  const sec = box.closest('section.block');
   populateIntradayDates();
   const dayStr = state.intradayDay;
   const todayStr = vnDayKey(new Date());
@@ -336,14 +337,15 @@ async function renderIntradayChart() {
   try {
     bars = await fetchIntradayCandles(dayStr);
   } catch {
-    box.innerHTML = '<div class="chart-empty">Không tải được dữ liệu giá VN30F1M cho phiên này.</div>';
+    if (sec) sec.hidden = true;
     return;
   }
   if (dayStr !== state.intradayDay) return;
   if (bars.length < 2) {
-    box.innerHTML = `<div class="chart-empty">Phiên ${esc(fmtDayLabel(dayStr, todayStr))} chưa có dữ liệu giá VN30F1M.</div>`;
+    if (sec) sec.hidden = true;
     return;
   }
+  if (sec) sec.hidden = false;
 
   const sigsAll = state.allSignals || state.bot.signals || [];
   const daySigs = [];
