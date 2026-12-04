@@ -1,10 +1,11 @@
 import {
-  api, priceFeed, initTheme, initQuickSearch, createVoteClient, toast, marketSession, POINT_VALUE,
-  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtTimeSec, fmtAgo, tone, esc, isNum, safeUrl,
+  api, priceFeed, initTheme, initQuickSearch, createVoteClient, createFavStore, toast, marketSession, POINT_VALUE,
+  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtTimeSec, fmtAgo, tone, esc, isNum, safeUrl, FEE_PER_TRADE,
   sideOf, sideTag, floatPts, PERIOD_LABEL, parseVnTime,
 } from './common.js';
 
 const $ = (id) => document.getElementById(id);
+const favs = createFavStore();
 const state = {
   bot: null, period: 'all', price: null, tab: 'signals', gran: 'day',
   allSignals: null, loadingSignals: false,
@@ -68,6 +69,7 @@ function renderHead(b) {
     <button type="button" class="btn-ghost" id="share-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> Sao chép liên kết</button>`;
   $('vote-btn').addEventListener('click', () => {
     votes.vote(b.bot_id);
+    favs.add(b.bot_id);
     const btn = $('vote-btn');
     btn.classList.remove('pop');
     void btn.offsetWidth;
@@ -117,6 +119,50 @@ function renderPosition() {
   }
 }
 
+function fmtHoldDur(mins) {
+  if (!Number.isFinite(mins) || mins < 0) return '–';
+  const m = Math.round(mins);
+  if (m < 60) return `${m} phút`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h}g ${r}p` : `${h} giờ`;
+}
+
+function renderExtStats(sc) {
+  const box = $('ext-stats');
+  if (!box) return;
+  const sigs = (state.allSignals || (state.bot && state.bot.signals) || []).slice().reverse();
+  const closed = sigs.filter((s) => isNum(s.pnl_points));
+  let maxWin = null, maxLoss = null, curW = 0, curL = 0, bestW = 0, worstL = 0;
+  for (const s of closed) {
+    const p = Number(s.pnl_points);
+    if (maxWin === null || p > maxWin) maxWin = p;
+    if (maxLoss === null || p < maxLoss) maxLoss = p;
+    if (p > 0) { curW++; curL = 0; if (curW > bestW) bestW = curW; }
+    else if (p < 0) { curL++; curW = 0; if (curL > worstL) worstL = curL; }
+    else { curW = 0; curL = 0; }
+  }
+  const durs = [];
+  let openAt = null;
+  for (const s of sigs) {
+    const dt = parseVnTime(s.order_time || s.created_at);
+    const isCls = Boolean(s.is_close) || isNum(s.pnl_points);
+    const ot = String(s.order_type || '').toUpperCase();
+    if (isCls && openAt && dt && dt > openAt) durs.push((dt - openAt) / 60000);
+    if (!isCls || ot === 'REVERSE') openAt = dt;
+    else if (isCls) openAt = null;
+  }
+  const avgHold = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null;
+  const trades = Number(sc.total_trades || 0);
+  const net = trades && isNum(sc.pnl_points) ? Number(sc.pnl_points) - trades * FEE_PER_TRADE : null;
+  if (!closed.length && net === null) { box.innerHTML = ''; return; }
+  box.innerHTML = [
+    net !== null ? `<div class="ext-stat"><span>Sau phí (~0,4đ/lệnh)</span><b class="num ${tone(net)}">${fmtSigned(net)} đm</b></div>` : '',
+    bestW || worstL ? `<div class="ext-stat"><span>Chuỗi thắng / thua</span><b class="num"><span class="t-pos">${bestW}</span> / <span class="t-neg">${worstL}</span></b></div>` : '',
+    maxWin !== null ? `<div class="ext-stat"><span>Lệnh lãi / lỗ nhất</span><b class="num"><span class="t-pos">${fmtSigned(maxWin)}</span> / <span class="t-neg">${fmtSigned(maxLoss)}</span></b></div>` : '',
+    avgHold !== null ? `<div class="ext-stat"><span>Giữ lệnh TB</span><b class="num">${fmtHoldDur(avgHold)}</b></div>` : '',
+  ].join('');
+}
+
 // ---------- Hiệu suất ----------
 function renderKpis() {
   const sc = (state.bot.scores || {})[state.period] || {};
@@ -130,6 +176,7 @@ function renderKpis() {
     kpi('Sụt giảm tối đa', Number(sc.max_drawdown) > 0 ? `<span class="t-neg">${fmtSigned(-sc.max_drawdown)}</span>` : '–', 'điểm, từ đỉnh lũy kế'),
     kpi('Điểm tổng hợp', Number(sc.score_composite) > 0 ? fmt(sc.score_composite, 1) : '–', 'Dùng để xếp hạng'),
   ].join('');
+  renderExtStats(sc);
   renderEquity(sc.sparkline || []);
 }
 

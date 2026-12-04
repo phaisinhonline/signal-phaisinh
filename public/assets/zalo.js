@@ -1,25 +1,11 @@
-import { initTheme, initQuickSearch, createVoteClient, esc, safeUrl, fmtPct } from './common.js';
+import { initTheme, initQuickSearch, createVoteClient, createFavStore, esc, safeUrl, fmtPct } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const FAV_KEY = 'signal_zalo_favs';
 const FMT_INT = new Intl.NumberFormat('vi-VN');
 const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.5-9.1C1 8.1 3 4.5 6.8 4.5c2.1 0 3.9 1.1 5.2 2.8 1.3-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8.1 21.5 11.4c-2 4.4-9.5 9.1-9.5 9.1z"/></svg>';
 
-function loadFavs() {
-  try {
-    const raw = localStorage.getItem(FAV_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.map((x) => String(x).toUpperCase()) : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function saveFavs(set) {
-  try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch { /* chế độ riêng tư */ }
-}
-
-const state = { bots: [], q: '', type: 'all', onlyFav: false, sort: 'default', favs: loadFavs() };
+const favs = createFavStore();
+const state = { bots: [], q: '', type: 'all', onlyFav: false, sort: 'default' };
 
 let sortTimer;
 function updateVoteEls(id, count) {
@@ -41,8 +27,8 @@ function updateFavFilterBtn() {
   const cnt = $('zfav-count');
   if (!btn || !cnt) return;
   btn.setAttribute('aria-pressed', String(state.onlyFav));
-  btn.classList.toggle('has-votes', state.favs.size > 0);
-  cnt.textContent = state.favs.size ? `(${FMT_INT.format(state.favs.size)})` : '';
+  btn.classList.toggle('has-votes', favs.size() > 0);
+  cnt.textContent = favs.size() ? `(${FMT_INT.format(favs.size())})` : '';
 }
 
 function render() {
@@ -51,7 +37,7 @@ function render() {
   const list = state.bots.filter((b) => {
     if (!safeUrl(b.zalo_link)) return false;
     if (state.type !== 'all' && b.strategy_type !== state.type) return false;
-    if (state.onlyFav && !state.favs.has(String(b.bot_id || '').toUpperCase())) return false;
+    if (state.onlyFav && !favs.has(b.bot_id)) return false;
     if (!q) return true;
     return String(b.name || '').toLowerCase().includes(q)
       || String(b.bot_id || '').toLowerCase().includes(q)
@@ -67,7 +53,7 @@ function render() {
     return;
   }
   if (!list.length) {
-    grid.innerHTML = state.onlyFav && !state.favs.size
+    grid.innerHTML = state.onlyFav && !favs.size()
       ? '<div class="empty"><b>Chưa có nhóm yêu thích nào.</b> Bấm biểu tượng tim trên thẻ nhóm để lưu và bình chọn.</div>'
       : '<div class="empty"><b>Không tìm thấy nhóm Zalo phù hợp.</b> Thử đổi từ khóa hoặc bộ lọc.</div>';
     return;
@@ -80,7 +66,7 @@ function render() {
     const trades = Number(b.total_trades || 0);
     const wr = trades ? ` · Thắng ${fmtPct(b.win_rate)}` : '';
     const vc = votes.get(id);
-    const isFav = state.favs.has(id);
+    const isFav = favs.has(id);
     const rmBtn = state.onlyFav && isFav
       ? `<button type="button" class="zalo-fav-rm" data-unfav="${esc(id)}" aria-label="Bỏ ${esc(b.name)} khỏi yêu thích" title="Bỏ khỏi danh sách yêu thích">Bỏ lưu</button>`
       : '';
@@ -129,8 +115,7 @@ async function init() {
     if (!t) return;
     const unfav = t.closest('[data-unfav]');
     if (unfav) {
-      state.favs.delete(unfav.dataset.unfav);
-      saveFavs(state.favs);
+      favs.remove(unfav.dataset.unfav);
       render();
       return;
     }
@@ -138,11 +123,7 @@ async function init() {
     if (!btn) return;
     const id = btn.dataset.vote;
     votes.vote(id);
-    if (!state.favs.has(id)) {
-      state.favs.add(id);
-      saveFavs(state.favs);
-      updateFavFilterBtn();
-    }
+    if (favs.add(id)) updateFavFilterBtn();
     btn.classList.add('is-fav');
     btn.classList.remove('pop');
     void btn.offsetWidth;

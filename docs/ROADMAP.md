@@ -20,7 +20,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | A1 | Webhook ghi đúng `side` (BUY/SELL) và `order_type` (EXIT/REVERSE) | Hiện mọi tín hiệu lưu `side=""` và `order_type=ENTRY`, kể cả lệnh đảo chiều có lãi/lỗ → nhật ký lệnh thiếu hướng. | Nhỏ (trade_service/trade_bots) |
 | A2 | Lưu `open_time` dạng ISO thay vì "lúc 14:45 ngày 13/11/2026" | Giao diện đang phải đoán định dạng. | Nhỏ |
 | A3 | Điểm tổng hợp phạt mẫu nhỏ (Bayesian/Wilson cho tỷ lệ thắng, tối thiểu N lệnh) | Bot 1 lệnh thắng không bị đẩy lên cao ở backend. **Đã xử lý ở frontend (30/11/2026):** bảng xếp hạng mặc định và poster (`rankBots` trong `common.js`) sắp theo `pnl_points` giảm dần và đẩy bot `< 3` lệnh xuống sau nhóm đủ mẫu. | Nhỏ |
-| A4 | Lãi/lỗ sau phí (phí GD + thuế + trượt giá 0,3–0,5 điểm/lệnh, cấu hình được) | Con số sát thực tế hơn, tăng uy tín. | Trung bình |
+| A4 | Lãi/lỗ sau phí (phí GD + thuế + trượt giá 0,3–0,5 điểm/lệnh, cấu hình được) | Con số sát thực tế hơn, tăng uy tín. **Đã bổ sung công tắc ở frontend (04/12/2026):** nút bật/tắt `Sau phí (~0,4đ/lệnh)` trên `/xep-hang` và dòng ước tính `Sau phí` trên `/bot/{MÃ}`. | Trung bình |
 | A5 | Giá realtime lấy bằng tác vụ nền thay vì gọi đồng bộ trong vòng lặp async | `fetch_vn30f1m_live_price()` chạy chặn trong `event_generator`; khi hết cache sẽ chặn cả server. | Nhỏ |
 
 ## B. Tăng trưởng & chia sẻ
@@ -38,9 +38,9 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 ## C. Phân tích cho người dùng chuyên nghiệp
 | # | Đề xuất | Giá trị |
 |---|---|---|
-| C1 | So sánh 2–4 bot cùng biểu đồ lũy kế | Chọn bot theo phong cách. |
+| C1 | ~~So sánh 2–4 bot cùng biểu đồ lũy kế~~ **Đã làm 04/12/2026:** nút chọn so sánh `+` trên mỗi hàng `/xep-hang`, thanh nổi `.cmp-bar` và hộp thoại `#cmp-dialog` vẽ biểu đồ lũy kế đa chuỗi + bảng đối chiếu. | Chọn bot theo phong cách. |
 | C2 | Lịch nhiệt lãi/lỗ theo ngày và theo khung giờ trong phiên | Thấy bot mạnh ở phiên sáng/chiều. |
-| C3 | Chỉ số mở rộng: Sharpe, Sortino, chuỗi thắng/thua dài nhất, thời gian giữ lệnh TB, R-multiple | Chuẩn đánh giá chiến lược. |
+| C3 | ~~Chỉ số mở rộng: chuỗi thắng/thua dài nhất, thời gian giữ lệnh TB, lệnh lãi/lỗ nhất~~ **Đã làm 04/12/2026:** khối `#ext-stats` trên `/bot/{MÃ}` tính trực tiếp từ lịch sử lệnh (`bot.js`). | Chuẩn đánh giá chiến lược. |
 | C4 | "Danh mục bot": chọn nhiều bot + tỷ trọng → đường vốn tổng hợp, tương quan | Phân tán rủi ro. |
 | C5 | ~~Đồ thị giá VN30F1M trong phiên có đánh dấu điểm vào/ra của bot~~ **Đã làm 03/12/2026:** khối "Diễn biến giá & điểm lệnh trong phiên" trên `/bot/{MÃ}` (`bot.html` + `bot.js`), lấy nến M5 từ `apibantin.phaisinh.online/api/chart-data` (CORS), vẽ đường giá + điểm Long/Short + đoạn nối lệnh đóng + TP/SL vị thế đang mở + chọn ngày. | Trực quan nhất cho người mới. |
 | C6 | Đồng thuận thuật toán theo thời gian (tỷ lệ Long/Short qua các phiên) đặt cạnh vị thế khối ngoại của oi.phaisinh.online | Kết nối dữ liệu hai chuyên trang. |

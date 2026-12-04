@@ -211,7 +211,7 @@ h1.title { margin-top: 14px; font-size: clamp(1.7rem, 1.1rem + 2.2vw, 2.7rem); f
 
 /* ---------- Bảng xếp hạng ---------- */
 .lb { border-top: 1px solid var(--line-strong); }
-.lb-row { display: grid; align-items: center; gap: 14px; grid-template-columns: 34px minmax(190px, 2.1fr) minmax(120px, 1.1fr) minmax(100px, 1fr) minmax(100px, 1fr) 64px 82px 76px 90px; padding: 12px 0; border-bottom: 1px solid var(--line-normal); position: relative; }
+.lb-row { display: grid; align-items: center; gap: 14px; grid-template-columns: 34px minmax(190px, 2.1fr) minmax(120px, 1.1fr) minmax(100px, 1fr) minmax(100px, 1fr) 64px 82px 104px 90px; padding: 12px 0; border-bottom: 1px solid var(--line-normal); position: relative; }
 .lb-row.head { padding: 10px 0; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
 .lb-row.head > div:nth-child(n+3) { text-align: right; }
 .lb-row.head button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
@@ -252,7 +252,44 @@ details.waiting > summary small { font-weight: 500; color: var(--ink-muted); }
 .vote-btn.pop { transform: scale(1.06); color: var(--brand-primary); border-color: var(--brand-primary); background: var(--brand-soft); }
 .vote-btn.sm { min-height: 30px; padding: 3px 10px; font-size: 12.5px; gap: 4px; position: relative; z-index: 2; }
 .vote-btn.sm svg { width: 14px; height: 14px; }
-.lb-row .c-vote { text-align: right; }
+.lb-row .c-vote { text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.cmp-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-full); border: 1px solid var(--line-strong); background: var(--bg-surface); color: var(--ink-muted); font-size: 14px; font-weight: 700; cursor: pointer; position: relative; z-index: 2; transition: border-color .15s, color .15s, background-color .15s; }
+.cmp-btn:hover { color: var(--brand-primary); border-color: var(--brand-primary); background: var(--brand-soft); }
+.cmp-btn.on { color: var(--ink-inverse); background: var(--brand-primary); border-color: var(--brand-primary); }
+
+/* ---------- Thanh & hộp thoại so sánh bot ---------- */
+.cmp-bar { position: sticky; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--bg-surface) 95%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--line-strong); box-shadow: var(--shadow-lg); padding: 10px 0; }
+.cmp-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cmp-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.cmp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full); background: var(--bg-surface-2); border: 1px solid var(--line-normal); font-size: 12.5px; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-chip button { border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+.cmp-chip button:hover { color: var(--neg); }
+.cmp-bar-act { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.cmp-bar-act .cta:disabled { opacity: .45; cursor: not-allowed; }
+
+.cmp-dialog { width: min(760px, 100vw - 24px); margin: auto; border: 1px solid var(--line-normal); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--ink-primary); box-shadow: var(--shadow-xl); padding: 0; }
+.cmp-dialog::backdrop { background: rgba(17, 17, 17, .45); }
+.cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line-normal); }
+.cmp-head h2 { font-size: 1.1rem; font-weight: 800; }
+.cmp-body { padding: 18px 20px 22px; display: grid; gap: 16px; }
+.cmp-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; }
+.cmp-leg-item { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-leg-item i, .cmp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; flex: 0 0 auto; }
+.cmp-chart-wrap { border: 1px solid var(--line-normal); border-radius: var(--radius-sm); padding: 10px; background: var(--bg-page); }
+.cmp-svg { width: 100%; height: auto; display: block; }
+.cmp-ax { font-size: 11px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cmp-table th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-muted); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); text-align: right; }
+.cmp-table th.l { text-align: left; }
+.cmp-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-normal); text-align: right; white-space: nowrap; }
+.cmp-table td:first-child { text-align: left; white-space: normal; }
+
+/* ---------- Chỉ số mở rộng trang bot ---------- */
+.ext-stats { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 14px 0 0; }
+.ext-stats:empty { display: none; }
+.ext-stat { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13.5px; }
+.ext-stat > span { color: var(--ink-muted); }
+.ext-stat > b { font-weight: 700; }
 
 /* ---------- Bot được yêu thích & Danh sách nhóm Zalo ---------- */
 .fav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -427,7 +464,7 @@ td.miss { color: var(--ink-faint); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
-  .lb-row { grid-template-columns: 30px minmax(175px, 2fr) minmax(110px, 1.1fr) minmax(95px, 1fr) minmax(95px, 1fr) 58px 76px 72px; }
+  .lb-row { grid-template-columns: 30px minmax(175px, 2fr) minmax(110px, 1.1fr) minmax(95px, 1fr) minmax(95px, 1fr) 58px 76px 98px; }
   .lb-row > .spark-cell { display: none; }
   .kpis.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpis.six .kpi:nth-child(4) { padding-left: 0; }

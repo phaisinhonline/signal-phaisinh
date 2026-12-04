@@ -1,17 +1,22 @@
 import {
-  api, priceFeed, initTheme, initSound, initQuickSearch, createVoteClient, chime, toast, marketSession,
-  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum,
+  api, priceFeed, initTheme, initSound, initQuickSearch, createVoteClient, createFavStore, chime, toast, marketSession,
+  fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum, FEE_PER_TRADE,
   sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL, MIN_TRADES, rankBots,
 } from './common.js';
 
 const $ = (id) => document.getElementById(id);
+const favs = createFavStore();
 
 const state = {
   period: 'daily',
   positions: new Set(['BUY', 'SELL', 'FLAT']),
+  strategyType: 'all',
+  onlyFav: false,
+  afterFee: false,
   q: '',
   minTrades: false,
   sort: null, // { key, dir }
+  compare: [], // tối đa 4 bot_id
   bots: [],
   loadedPeriod: null,
   lastSides: null,
@@ -183,8 +188,11 @@ function botCell(b, s = sideOf(b.current_side)) {
   </div>`;
 }
 
+const netPnl = (b) => Number(b.pnl_points || 0) - (state.afterFee ? Number(b.total_trades || 0) * FEE_PER_TRADE : 0);
+const netSpark = (b) => (state.afterFee ? (b.sparkline || []).map((v) => Number(v) - FEE_PER_TRADE) : b.sparkline);
+
 const SORTERS = {
-  pnl: (b) => Number(b.pnl_points || 0),
+  pnl: (b) => netPnl(b),
   wr: (b) => Number(b.win_rate || 0) + Number(b.total_trades || 0) / 1e4,
   pf: (b) => Number(b.profit_factor || 0),
   dd: (b) => -Number(b.max_drawdown || 0),
@@ -235,6 +243,8 @@ function lbRowHtml(b, rank) {
   const s = sideOf(b.current_side);
   const trades = Number(b.total_trades || 0);
   const wr = Number(b.win_rate || 0);
+  const pnl = netPnl(b);
+  const inCmp = state.compare.includes(b.bot_id);
   const posHtml = s
     ? `${sideTag(s)} <span class="sub num">từ ${fmt(b.open_price)} · <span data-float="${esc(b.bot_id)}">${floatHtml(b)}</span></span>`
     : '<span class="t-faint">Đứng ngoài</span>';
@@ -242,12 +252,15 @@ function lbRowHtml(b, rank) {
     <div class="rank ${rank <= 3 ? 'top' : ''}" role="cell">${rank}</div>
     ${botCell(b, s).replace('class="bot-cell"', 'class="bot-cell" role="cell"')}
     <div class="pos-col" role="cell" data-lbl="Vị thế">${posHtml}</div>
-    <div class="r c-pnl" role="cell" data-lbl="Lãi/lỗ"><span class="big num ${tone(b.pnl_points)}">${fmtSigned(b.pnl_points)}</span><span class="sub">${trades ? fmtMoneyShort(b.pnl_points) + '/HĐ' : 'chưa đóng lệnh'}</span></div>
+    <div class="r c-pnl" role="cell" data-lbl="Lãi/lỗ"><span class="big num ${tone(pnl)}">${fmtSigned(pnl)}</span><span class="sub">${trades ? fmtMoneyShort(pnl) + '/HĐ' : 'chưa đóng lệnh'}</span></div>
     <div class="r c-wr" role="cell" data-lbl="Tỷ lệ thắng"><span class="big num">${trades ? fmtPct(wr) : '–'}</span><span class="sub">${trades ? `<span class="wr" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, wr))}%"></i></span> ${b.win_count || 0}/${trades} lệnh` : ''}${trades && trades < MIN_TRADES ? ' · <span class="chip warn sm">mẫu nhỏ</span>' : ''}</span></div>
     <div class="r c-pf num" role="cell" data-lbl="PF">${Number(b.profit_factor) > 0 ? fmt(b.profit_factor, 2) : '–'}</div>
     <div class="r c-dd num ${Number(b.max_drawdown) > 0 ? 't-neg' : ''}" role="cell" data-lbl="Sụt giảm">${Number(b.max_drawdown) > 0 ? fmtSigned(-b.max_drawdown) : '–'}</div>
-    <div class="r c-vote" role="cell"><button type="button" class="vote-btn sm ${votes.get(b.bot_id) > 0 ? 'has-votes' : ''}" data-vote="${esc(b.bot_id)}" aria-label="Bình chọn ${esc(b.name)}" title="Bình chọn bot yêu thích">${HEART_SVG}<span class="v-num num">${new Intl.NumberFormat('vi-VN').format(votes.get(b.bot_id))}</span></button></div>
-    <div class="r spark-cell" role="cell">${sparkSvg(b.sparkline)}</div>
+    <div class="r c-vote" role="cell">
+      <button type="button" class="cmp-btn ${inCmp ? 'on' : ''}" data-cmp="${esc(b.bot_id)}" aria-pressed="${inCmp}" aria-label="So sánh ${esc(b.name)}" title="${inCmp ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh (tối đa 4)'}">${inCmp ? '✓' : '+'}</button>
+      <button type="button" class="vote-btn sm ${votes.get(b.bot_id) > 0 ? 'has-votes' : ''}" data-vote="${esc(b.bot_id)}" aria-label="Bình chọn ${esc(b.name)}" title="Bình chọn bot yêu thích">${HEART_SVG}<span class="v-num num">${new Intl.NumberFormat('vi-VN').format(votes.get(b.bot_id))}</span></button>
+    </div>
+    <div class="r spark-cell" role="cell">${sparkSvg(netSpark(b))}</div>
   </div>`;
 }
 
@@ -267,14 +280,126 @@ function renderTopBots() {
   box.innerHTML = top.map((b, i) => lbRowHtml(b, i + 1)).join('');
 }
 
+function updateFavFilterUi() {
+  const btn = $('fav-filter');
+  const cnt = $('fav-filter-count');
+  if (!btn || !cnt) return;
+  btn.setAttribute('aria-pressed', String(state.onlyFav));
+  btn.classList.toggle('has-votes', favs.size() > 0);
+  cnt.textContent = favs.size() ? `(${favs.size()})` : '';
+}
+
+function renderCompareBar() {
+  const bar = $('cmp-bar');
+  if (!bar) return;
+  if (!state.compare.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  $('cmp-chips').innerHTML = state.compare.map((id) => {
+    const b = state.bots.find((x) => x.bot_id === id);
+    return `<span class="cmp-chip"><span class="mono">${esc(id)}</span>${b ? ' ' + esc(b.name) : ''}<button type="button" data-cmp-rm="${esc(id)}" aria-label="Bỏ ${esc(id)}">×</button></span>`;
+  }).join('');
+  const openBtn = $('cmp-open');
+  openBtn.textContent = `So sánh (${state.compare.length}/4)`;
+  openBtn.disabled = state.compare.length < 2;
+}
+
+const CMP_COLORS = ['var(--pos)', 'var(--s-nn)', 'var(--warn)', 'var(--brand-primary)'];
+
+function openCompareDialog() {
+  const dlg = $('cmp-dialog');
+  const body = $('cmp-body');
+  if (!dlg || !body || state.compare.length < 2) return;
+  const picked = state.compare.map((id) => state.bots.find((b) => b.bot_id === id)).filter(Boolean);
+  if (picked.length < 2) return;
+
+  // Chuỗi điểm lũy kế từ sparkline của từng bot
+  const series = picked.map((b, i) => {
+    const pts = netSpark(b) || [];
+    const cum = [0];
+    pts.forEach((p) => cum.push(cum[cum.length - 1] + Number(p || 0)));
+    return { b, cum, color: CMP_COLORS[i % CMP_COLORS.length] };
+  });
+  const maxLen = Math.max(2, ...series.map((s) => s.cum.length));
+  const allVals = series.flatMap((s) => s.cum);
+  let min = Math.min(0, ...allVals), max = Math.max(0, ...allVals);
+  if (min === max) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.1; min -= pad; max += pad;
+  const W = 680, H = 220, PL = 46, PR = 12, PT = 14, PB = 22, PW = W - PL - PR, PH = H - PT - PB;
+  const X = (i, len) => PL + (i / Math.max(1, len - 1)) * PW;
+  const Y = (v) => PT + (1 - (v - min) / (max - min)) * PH;
+  const y0 = Y(0);
+
+  const paths = series.map((s) => {
+    if (s.cum.length < 2) return '';
+    const d = s.cum.map((v, i) => `${i ? 'L' : 'M'}${X(i, maxLen).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    const last = s.cum[s.cum.length - 1];
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<circle cx="${X(s.cum.length - 1, maxLen).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="4" fill="${s.color}"/>`;
+  }).join('');
+
+  const legend = series.map((s) => {
+    const pnl = netPnl(s.b);
+    return `<span class="cmp-leg-item"><i style="background:${s.color}"></i><b>${esc(s.b.name)}</b> <span class="num ${tone(pnl)}">(${fmtSigned(pnl)})</span></span>`;
+  }).join('');
+
+  const rowsHtml = picked.map((b, i) => {
+    const pnl = netPnl(b);
+    const trades = Number(b.total_trades || 0);
+    const s = sideOf(b.current_side);
+    return `<tr>
+      <td><span class="cmp-dot" style="background:${CMP_COLORS[i % CMP_COLORS.length]}"></span><a href="/bot/${encodeURIComponent(b.bot_id)}"><b>${esc(b.name)}</b></a> <span class="mono t-muted">${esc(b.bot_id)}</span></td>
+      <td>${s ? sideTag(s) : '<span class="t-faint">Đứng ngoài</span>'}</td>
+      <td class="num ${tone(pnl)}"><b>${fmtSigned(pnl)}</b></td>
+      <td class="num">${trades ? fmtPct(b.win_rate) : '–'} <small class="t-muted">(${trades})</small></td>
+      <td class="num">${Number(b.profit_factor) > 0 ? fmt(b.profit_factor, 2) : '–'}</td>
+      <td class="num t-neg">${Number(b.max_drawdown) > 0 ? fmtSigned(-b.max_drawdown) : '–'}</td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="cmp-legend">${legend}</div>
+    <div class="cmp-chart-wrap">
+      <svg viewBox="0 0 ${W} ${H}" class="cmp-svg" aria-label="Biểu đồ so sánh lãi lỗ lũy kế">
+        <line x1="${PL}" y1="${y0.toFixed(1)}" x2="${W - PR}" y2="${y0.toFixed(1)}" stroke="var(--line-strong)" stroke-dasharray="4 4"/>
+        <text x="${PL - 6}" y="${(PT + 10).toFixed(1)}" text-anchor="end" class="cmp-ax">${fmtSigned(max - pad, 0)}</text>
+        <text x="${PL - 6}" y="${(y0 + 4).toFixed(1)}" text-anchor="end" class="cmp-ax">0</text>
+        <text x="${PL - 6}" y="${(H - PB).toFixed(1)}" text-anchor="end" class="cmp-ax">${fmtSigned(min + pad, 0)}</text>
+        ${paths}
+      </svg>
+    </div>
+    <div class="table-scroll">
+      <table class="cmp-table">
+        <thead><tr><th class="l">Bot</th><th class="l">Vị thế</th><th>Lãi/lỗ${state.afterFee ? ' (sau phí)' : ''}</th><th>Tỷ lệ thắng</th><th>PF</th><th>Sụt giảm</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+  if (!dlg.open) dlg.showModal();
+}
+
 function renderLeaderboard() {
   const body = $('lb-body');
   if (!body) return;
+  updateFavFilterUi();
+  renderCompareBar();
+  const note = $('lb-note');
+  if (note) {
+    note.textContent = state.afterFee
+      ? 'Xếp theo lãi/lỗ sau phí ước tính (−0,4 điểm/lệnh), ưu tiên bot có từ 3 lệnh đã đóng'
+      : 'Xếp theo lãi/lỗ điểm, ưu tiên bot có từ 3 lệnh đã đóng';
+  }
   const q = state.q.trim().toLowerCase();
   const match = (b) => !q || String(b.name).toLowerCase().includes(q) || String(b.bot_id).toLowerCase().includes(q);
   const active = state.bots.filter((b) => hasTrades(b) || isOpen(b));
-  const rankOf = new Map(active.map((b, i) => [b.bot_id, i + 1]));
-  let rows = active.filter((b) => match(b) && state.positions.has(posKey(b)) && (!state.minTrades || Number(b.total_trades) >= MIN_TRADES));
+  const ranked = state.afterFee
+    ? [...active].sort((a, b) => (Number(b.total_trades) >= MIN_TRADES ? 1 : 0) - (Number(a.total_trades) >= MIN_TRADES ? 1 : 0) || netPnl(b) - netPnl(a))
+    : active;
+  const rankOf = new Map(ranked.map((b, i) => [b.bot_id, i + 1]));
+  let rows = ranked.filter((b) =>
+    match(b)
+    && state.positions.has(posKey(b))
+    && (state.strategyType === 'all' || b.strategy_type === state.strategyType)
+    && (!state.onlyFav || favs.has(b.bot_id))
+    && (!state.minTrades || Number(b.total_trades) >= MIN_TRADES));
   if (state.sort) {
     const f = SORTERS[state.sort.key];
     rows = [...rows].sort((a, b) => (f(b) - f(a)) * (state.sort.dir === 'asc' ? -1 : 1) || a._order - b._order);
@@ -289,9 +414,11 @@ function renderLeaderboard() {
   if (!state.bots.length) {
     body.innerHTML = `<div class="empty">${state.error ? esc(state.error) : '<span class="sk"></span> Đang tải bảng xếp hạng…'}</div>`;
   } else if (!rows.length) {
-    body.innerHTML = active.length
-      ? '<div class="empty"><b>Không có bot phù hợp bộ lọc.</b> Thử bỏ bớt điều kiện lọc hoặc từ khóa tìm kiếm.</div>'
-      : `<div class="empty"><b>${PERIOD_LABEL[state.period]} chưa có bot nào giao dịch.</b> Xem kỳ "Tuần" hoặc "Tất cả" để so sánh hiệu suất.</div>`;
+    body.innerHTML = state.onlyFav && !favs.size()
+      ? '<div class="empty"><b>Chưa có bot yêu thích nào.</b> Bấm biểu tượng tim ở cột Bình chọn để lưu bot yêu thích.</div>'
+      : active.length
+        ? '<div class="empty"><b>Không có bot phù hợp bộ lọc.</b> Thử bỏ bớt điều kiện lọc hoặc từ khóa tìm kiếm.</div>'
+        : `<div class="empty"><b>${PERIOD_LABEL[state.period]} chưa có bot nào giao dịch.</b> Xem kỳ "Tuần" hoặc "Tất cả" để so sánh hiệu suất.</div>`;
   } else {
     body.innerHTML = rows.map((b) => lbRowHtml(b, rankOf.get(b.bot_id))).join('');
   }
@@ -387,6 +514,20 @@ function init() {
   let qt;
   if ($('q')) $('q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; renderLeaderboard(); }, 120); });
   if ($('min-trades')) $('min-trades').addEventListener('change', (e) => { state.minTrades = e.target.checked; renderLeaderboard(); });
+  if ($('after-fee')) $('after-fee').addEventListener('change', (e) => { state.afterFee = e.target.checked; renderLeaderboard(); });
+  document.querySelectorAll('#type-seg button').forEach((btn) => btn.addEventListener('click', () => {
+    state.strategyType = btn.dataset.type;
+    document.querySelectorAll('#type-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+    renderLeaderboard();
+  }));
+  if ($('fav-filter')) $('fav-filter').addEventListener('click', () => {
+    state.onlyFav = !state.onlyFav;
+    renderLeaderboard();
+  });
+  if ($('cmp-clear')) $('cmp-clear').addEventListener('click', () => { state.compare = []; renderLeaderboard(); });
+  if ($('cmp-open')) $('cmp-open').addEventListener('click', openCompareDialog);
+  if ($('cmp-close')) $('cmp-close').addEventListener('click', () => $('cmp-dialog')?.close());
+  if ($('cmp-dialog')) $('cmp-dialog').addEventListener('click', (e) => { if (e.target === $('cmp-dialog')) $('cmp-dialog').close(); });
   document.querySelectorAll('.lb-row.head button[data-sort]').forEach((btn) => btn.addEventListener('click', () => {
     const k = btn.dataset.sort;
     if (!state.sort || state.sort.key !== k) state.sort = { key: k, dir: 'desc' };
@@ -401,11 +542,30 @@ function init() {
   priceFeed(onPrice, onFeedState);
   votes.loadAll();
   document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('[data-vote]') : null;
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    const rmCmp = t.closest('[data-cmp-rm]');
+    if (rmCmp) {
+      state.compare = state.compare.filter((x) => x !== rmCmp.dataset.cmpRm);
+      renderLeaderboard();
+      return;
+    }
+    const cmpBtn = t.closest('[data-cmp]');
+    if (cmpBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const id = cmpBtn.dataset.cmp;
+      if (state.compare.includes(id)) state.compare = state.compare.filter((x) => x !== id);
+      else if (state.compare.length >= 4) { toast('Chỉ so sánh tối đa 4 bot cùng lúc.'); return; }
+      else state.compare.push(id);
+      renderLeaderboard();
+      return;
+    }
+    const btn = t.closest('[data-vote]');
     if (!btn) return;
     e.preventDefault();
     e.stopPropagation();
     votes.vote(btn.dataset.vote);
+    if (favs.add(btn.dataset.vote)) updateFavFilterUi();
     btn.classList.remove('pop');
     void btn.offsetWidth;
     btn.classList.add('pop');

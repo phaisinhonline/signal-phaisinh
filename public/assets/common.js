@@ -362,3 +362,38 @@ export function createVoteClient(onUpdate) {
     },
   };
 }
+
+// ---------- Danh sách yêu thích cá nhân đồng bộ qua localStorage ----------
+const FAV_KEY = 'signal_zalo_favs';
+export const FEE_PER_TRADE = 0.4; // ước tính phí + thuế + trượt giá (điểm/lệnh)
+
+export function createFavStore() {
+  const read = () => {
+    try {
+      const raw = localStorage.getItem(FAV_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.map((x) => String(x).toUpperCase()) : []);
+    } catch {
+      return new Set();
+    }
+  };
+  let set = read();
+  const write = () => {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch { /* chế độ riêng tư */ }
+  };
+  return {
+    has(id) { return set.has(String(id || '').toUpperCase()); },
+    size() { return set.size; },
+    add(id) {
+      const k = String(id || '').toUpperCase();
+      if (!k || set.has(k)) return false;
+      set.add(k); write(); return true;
+    },
+    remove(id) {
+      const k = String(id || '').toUpperCase();
+      if (!set.delete(k)) return false;
+      write(); return true;
+    },
+    sync() { set = read(); return set; },
+  };
+}
