@@ -10,6 +10,7 @@ const state = {
   bot: null, period: 'all', price: null, tab: 'signals', gran: 'day',
   allSignals: null, loadingSignals: false,
   intradayDay: '', candleCache: Object.create(null), intradayData: null,
+  chartRange: 'day', chartRes: 'auto', chartFrom: '', chartTo: '', chartSeq: 0,
 };
 
 const votes = createVoteClient((id, count) => {
@@ -179,9 +180,11 @@ function renderKpis() {
   const sc = (state.bot.scores || {})[state.period] || {};
   const trades = Number(sc.total_trades || 0);
   const kpi = (lbl, val, sub = '', cls = '') => `<div class="kpi"><div class="kpi-lbl">${lbl}</div><div class="kpi-val ${cls}">${val}</div><div class="kpi-delta">${sub}</div></div>`;
+  const w = Number(sc.win_count || 0), l = Number(sc.loss_count || 0), d = Math.max(0, trades - w - l);
+  const wlSub = trades ? (d > 0 ? `${w} thắng / ${l} thua / ${d} hòa` : `${w} thắng / ${l} thua`) : '';
   $('kpis').innerHTML = [
     kpi('Lãi/lỗ', `<span class="${tone(sc.pnl_points)}">${fmtSigned(sc.pnl_points)}</span><small>điểm</small>`, trades ? fmtMoneyShort(sc.pnl_points) + '/HĐ' : PERIOD_LABEL[state.period]),
-    kpi('Tỷ lệ thắng', trades ? fmtPct(sc.win_rate) : '–', trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : ''),
+    kpi('Tỷ lệ thắng', trades ? fmtPct(sc.win_rate) : '–', wlSub),
     kpi('Lệnh đã đóng', String(trades), trades && trades < 3 ? '<span class="chip warn sm">mẫu nhỏ</span>' : ''),
     kpi('Profit factor', Number(sc.profit_factor) > 0 ? fmt(sc.profit_factor, 2) : '–', 'Tổng lãi / tổng lỗ'),
     kpi('Sụt giảm tối đa', Number(sc.max_drawdown) > 0 ? `<span class="t-neg">${fmtSigned(-sc.max_drawdown)}</span>` : '–', 'điểm, từ đỉnh lũy kế'),
@@ -261,15 +264,33 @@ function renderEquity(points) {
   svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); svg.querySelector('#eq-cursor').setAttribute('opacity', '0'); });
 }
 
-// ---------- Biểu đồ giá trong phiên & điểm vào/ra lệnh ----------
+// ---------- Biểu đồ giá & điểm vào/ra lệnh (1 phiên / nhiều ngày / tùy chỉnh) ----------
 const vnTimeOnlyFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
+const vnDayMonthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' });
+const RES_LABEL = { 5: 'M5', 15: 'M15', 30: 'M30', 60: 'H1', D: 'Ngày', '1D': 'Ngày' };
+const PERIOD_TO_RANGE = { daily: 'day', weekly: 'week', monthly: 'month', all: 'all' };
+
 function vnDayKey(d) {
   const parts = Object.fromEntries(vnDateFmt.formatToParts(d).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
+function shiftVnDay(dayStr, deltaDays) {
+  const d = new Date(`${dayStr}T12:00:00+07:00`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return vnDayKey(d);
+}
 function fmtDayLabel(dayStr, todayStr) {
   const [y, m, d] = dayStr.split('-');
   return dayStr === todayStr ? `Hôm nay (${d}/${m})` : `${d}/${m}/${y}`;
+}
+function fmtShortDay(dayStr) {
+  const [, m, d] = dayStr.split('-');
+  return `${d}/${m}`;
+}
+function daysBetween(fromDay, toDay) {
+  const a = new Date(`${fromDay}T00:00:00+07:00`).getTime();
+  const b = new Date(`${toDay}T00:00:00+07:00`).getTime();
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
 }
 
 function populateIntradayDates() {
@@ -287,21 +308,78 @@ function populateIntradayDates() {
   if (!state.intradayDay || !sorted.includes(state.intradayDay)) {
     state.intradayDay = sorted[0] || todayStr;
   }
-  sel.innerHTML = sorted.slice(0, 20).map((d) => `<option value="${d}" ${d === state.intradayDay ? 'selected' : ''}>${esc(fmtDayLabel(d, todayStr))}</option>`).join('');
+  sel.innerHTML = sorted.slice(0, 30).map((d) => `<option value="${d}" ${d === state.intradayDay ? 'selected' : ''}>${esc(fmtDayLabel(d, todayStr))}</option>`).join('');
 }
 
-async function fetchIntradayCandles(dayStr) {
-  const todayStr = vnDayKey(new Date());
-  const cached = state.candleCache[dayStr];
-  const maxAge = dayStr === todayStr ? 45000 : 3600000;
-  if (cached && Date.now() - cached.ts < maxAge) return cached.bars;
+function syncChartControls() {
+  document.querySelectorAll('#chart-range-seg button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.range === state.chartRange));
+  });
+  const dateSel = $('intraday-date');
+  const customWrap = $('chart-custom-wrap');
+  if (dateSel) dateSel.hidden = state.chartRange !== 'day';
+  if (customWrap) customWrap.hidden = state.chartRange !== 'custom';
+  if ($('chart-res')) $('chart-res').value = state.chartRes;
+  if ($('chart-from') && state.chartFrom) $('chart-from').value = state.chartFrom;
+  if ($('chart-to') && state.chartTo) $('chart-to').value = state.chartTo;
+}
 
-  const fromTs = Math.floor(new Date(`${dayStr}T08:00:00+07:00`).getTime() / 1000);
-  const toTs = Math.floor(new Date(`${dayStr}T15:05:00+07:00`).getTime() / 1000);
-  const url = `https://apibantin.phaisinh.online/api/chart-data?symbol=VN30F1M&resolution=5&from=${fromTs}&to=${toTs}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const j = await res.json();
+function resolveChartWindow() {
+  const todayStr = vnDayKey(new Date());
+  let fromDay = state.intradayDay || todayStr;
+  let toDay = fromDay;
+  let label = fmtDayLabel(fromDay, todayStr);
+
+  if (state.chartRange === 'week') {
+    toDay = todayStr;
+    fromDay = shiftVnDay(todayStr, -6);
+    label = `7 ngày (${fmtShortDay(fromDay)}–${fmtShortDay(toDay)})`;
+  } else if (state.chartRange === 'month') {
+    toDay = todayStr;
+    fromDay = shiftVnDay(todayStr, -29);
+    label = `30 ngày (${fmtShortDay(fromDay)}–${fmtShortDay(toDay)})`;
+  } else if (state.chartRange === 'all') {
+    toDay = todayStr;
+    const sigs = state.allSignals || state.bot.signals || [];
+    let earliest = shiftVnDay(todayStr, -29);
+    for (const s of sigs) {
+      const d = parseVnTime(s.created_at || s.order_time);
+      if (d) {
+        const dk = vnDayKey(d);
+        if (dk < earliest) earliest = dk;
+      }
+    }
+    const minCap = shiftVnDay(todayStr, -180);
+    fromDay = earliest < minCap ? minCap : earliest;
+    label = `Từ ${fmtShortDay(fromDay)} đến nay`;
+  } else if (state.chartRange === 'custom') {
+    toDay = state.chartTo || todayStr;
+    fromDay = state.chartFrom || shiftVnDay(toDay, -6);
+    if (fromDay > toDay) { const tmp = fromDay; fromDay = toDay; toDay = tmp; }
+    state.chartFrom = fromDay;
+    state.chartTo = toDay;
+    label = fromDay === toDay ? fmtDayLabel(fromDay, todayStr) : `${fmtShortDay(fromDay)}–${fmtShortDay(toDay)}`;
+  }
+
+  const spanDays = daysBetween(fromDay, toDay);
+  const isMultiDay = spanDays > 1;
+  let res = state.chartRes;
+  if (res === 'auto') {
+    if (spanDays <= 1) res = '5';
+    else if (spanDays <= 10) res = '15';
+    else if (spanDays <= 45) res = '60';
+    else res = 'D';
+  }
+  const fromTs = Math.floor(new Date(`${fromDay}T08:00:00+07:00`).getTime() / 1000);
+  const toTs = Math.floor(new Date(`${toDay}T15:05:00+07:00`).getTime() / 1000);
+  return { fromDay, toDay, fromTs, toTs, res, label, isMultiDay, spanDays };
+}
+
+async function queryChartData(fromTs, toTs, res) {
+  const url = `https://apibantin.phaisinh.online/api/chart-data?symbol=VN30F1M&resolution=${encodeURIComponent(res)}&from=${fromTs}&to=${toTs}`;
+  const resp = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const j = await resp.json();
   const bars = [];
   if (j && j.s === 'ok' && Array.isArray(j.t)) {
     for (let i = 0; i < j.t.length; i++) {
@@ -311,8 +389,29 @@ async function fetchIntradayCandles(dayStr) {
       }
     }
   }
-  state.candleCache[dayStr] = { ts: Date.now(), bars };
   return bars;
+}
+
+async function fetchRangeCandles(win) {
+  const todayStr = vnDayKey(new Date());
+  const key = `${win.fromTs}_${win.toTs}_${win.res}`;
+  const cached = state.candleCache[key];
+  const maxAge = win.toDay >= todayStr ? 45000 : 3600000;
+  if (cached && Date.now() - cached.ts < maxAge) return cached;
+
+  let usedRes = win.res;
+  let bars = await queryChartData(win.fromTs, win.toTs, usedRes);
+  if (bars.length < 2 && usedRes === 'D') {
+    bars = await queryChartData(win.fromTs, win.toTs, '1D');
+    if (bars.length >= 2) usedRes = '1D';
+    else {
+      bars = await queryChartData(win.fromTs, win.toTs, '60');
+      if (bars.length >= 2) usedRes = '60';
+    }
+  }
+  const entry = { ts: Date.now(), bars, res: usedRes };
+  state.candleCache[key] = entry;
+  return entry;
 }
 
 function signalSide(s) {
@@ -338,45 +437,77 @@ async function renderIntradayChart() {
   const box = $('intraday-chart'), tip = $('intraday-tip'), foot = $('intraday-foot');
   if (!box) return;
   const sec = box.closest('section.block');
+  const seq = ++state.chartSeq;
   populateIntradayDates();
-  const dayStr = state.intradayDay;
+  syncChartControls();
+
+  if (state.chartRange !== 'day' && !state.allSignals) {
+    if (!box.querySelector('svg')) box.innerHTML = '<div class="chart-empty">Đang tải lịch sử lệnh và dữ liệu giá VN30F1M…</div>';
+    await ensureAllSignals();
+    if (seq !== state.chartSeq) return;
+  }
+
+  const win = resolveChartWindow();
+  syncChartControls();
   const todayStr = vnDayKey(new Date());
   if (!box.querySelector('svg')) {
-    box.innerHTML = '<div class="chart-empty">Đang tải dữ liệu giá VN30F1M trong phiên…</div>';
+    box.innerHTML = '<div class="chart-empty">Đang tải dữ liệu giá VN30F1M…</div>';
   }
-  let bars = [];
+  let bars = [], usedRes = win.res;
   try {
-    bars = await fetchIntradayCandles(dayStr);
+    const resObj = await fetchRangeCandles(win);
+    bars = resObj.bars;
+    usedRes = resObj.res;
   } catch {
-    if (sec) sec.hidden = true;
+    if (seq !== state.chartSeq) return;
+    if (state.chartRange === 'day' && sec && !state.allSignals) sec.hidden = true;
+    else box.innerHTML = '<div class="chart-empty">Không tải được dữ liệu giá cho khoảng thời gian này.</div>';
     return;
   }
-  if (dayStr !== state.intradayDay) return;
+  if (seq !== state.chartSeq) return;
   if (bars.length < 2) {
-    if (sec) sec.hidden = true;
+    if (state.chartRange === 'day' && sec && !(state.bot.signals || []).length) sec.hidden = true;
+    else {
+      if (sec) sec.hidden = false;
+      box.innerHTML = `<div class="chart-empty">Chưa có dữ liệu nến VN30F1M cho khoảng ${esc(win.label)}.</div>`;
+      if (foot) foot.textContent = `Khoảng ${win.label} · Không có dữ liệu giao dịch.`;
+    }
     return;
   }
   if (sec) sec.hidden = false;
 
   const sigsAll = state.allSignals || state.bot.signals || [];
   const daySigs = [];
+  const priorSigs = [];
   for (const s of sigsAll) {
     const d = parseVnTime(s.created_at || s.order_time);
-    if (!d || vnDayKey(d) !== dayStr) continue;
+    if (!d) continue;
     const px = Number(s.price);
     if (!Number.isFinite(px)) continue;
     const tSec = Math.floor(d.getTime() / 1000);
-    daySigs.push({ ...s, tSec, hm: vnTimeOnlyFmt.format(d), side: signalSide(s), idx: nearestBarIdx(bars, tSec), px });
+    const parsed = { ...s, tSec, hm: vnTimeOnlyFmt.format(d), side: signalSide(s), px };
+    if (tSec < win.fromTs) priorSigs.push(parsed);
+    else if (tSec <= win.toTs) daySigs.push({ ...parsed, idx: nearestBarIdx(bars, tSec) });
   }
   daySigs.sort((a, b) => a.tSec - b.tSec);
+  priorSigs.sort((a, b) => a.tSec - b.tSec);
+
+  let carryHold = null;
+  for (const s of priorSigs) {
+    const ot = String(s.order_type || '').toUpperCase();
+    const isCloseOnly = ot === 'EXIT' || ot === 'CLOSE' || ot === 'TP' || ot === 'SL' || (Number(s.is_close) === 1 && ot !== 'REVERSE' && !(ot === 'ENTRY' && isNum(s.pnl_points)));
+    if (carryHold) carryHold = null;
+    if (!isCloseOnly && (s.side === 'BUY' || s.side === 'SELL')) carryHold = { ...s, idx: 0 };
+  }
 
   const W = 900, H = 260, L = 54, R = 14, T = 16, B = 28;
   const vals = bars.flatMap((b) => [b.l, b.h, b.c]);
   daySigs.forEach((s) => vals.push(s.px));
   let min = Math.min(...vals), max = Math.max(...vals);
   const pos = state.bot.position || {};
-  const openSide = dayStr === todayStr ? sideOf(pos.current_side) : '';
-  const refPx = dayStr === todayStr && state.price && isNum(state.price.ref_price) ? Number(state.price.ref_price) : null;
+  const includesToday = win.toDay >= todayStr;
+  const openSide = includesToday ? sideOf(pos.current_side) : '';
+  const refPx = !win.isMultiDay && win.toDay === todayStr && state.price && isNum(state.price.ref_price) ? Number(state.price.ref_price) : null;
   if (refPx && Math.abs(refPx - (min + max) / 2) <= (max - min) * 1.5 + 15) vals.push(refPx);
   if (openSide && isNum(pos.current_tp) && Math.abs(Number(pos.current_tp) - (min + max) / 2) <= 25) vals.push(Number(pos.current_tp));
   if (openSide && isNum(pos.current_sl) && Math.abs(Number(pos.current_sl) - (min + max) / 2) <= 25) vals.push(Number(pos.current_sl));
@@ -419,12 +550,10 @@ async function renderIntradayChart() {
   const drawZoneRuler = (x1, x2, p1, p2, pnlVal, zCol) => {
     const y1 = y(p1), y2 = y(p2);
     const segCol = isNum(pnlVal) ? (Number(pnlVal) >= 0 ? 'var(--pos)' : 'var(--neg)') : zCol;
-    // Đường ngang điểm vào & điểm ra chỉ nằm trong vùng giữ vị thế [x1..x2]
     tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${zCol}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`);
     if (Math.abs(y2 - y1) >= 2) {
       tradeSegs.push(`<line x1="${x1.toFixed(1)}" y1="${y2.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${segCol}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".9"/>`);
     }
-    // Thước đo khoảng cách dọc giữa mở và đóng vị thế
     const bw = x2 - x1;
     if (bw >= 12) {
       const rx = bw >= 28 ? (x1 + x2) / 2 : x2 - 4;
@@ -441,7 +570,7 @@ async function renderIntradayChart() {
     }
   };
 
-  let activeHold = null;
+  let activeHold = carryHold;
   for (let i = 0; i < daySigs.length; i++) {
     const s = daySigs[i];
     const ot = String(s.order_type || '').toUpperCase();
@@ -469,11 +598,11 @@ async function renderIntradayChart() {
     if (bw >= 34) {
       zoneBands.push(`<text x="${(x1 + bw / 2).toFixed(1)}" y="${T + 12}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${zCol}" opacity=".8">${activeHold.side === 'BUY' ? 'LONG' : 'SHORT'}</text>`);
     }
-    const lastPx = (dayStr === todayStr && state.price && isNum(state.price.price)) ? Number(state.price.price) : bars[bars.length - 1].c;
+    const lastPx = (includesToday && state.price && isNum(state.price.price)) ? Number(state.price.price) : bars[bars.length - 1].c;
     const fp = floatPts(activeHold.side, activeHold.px, lastPx);
     drawZoneRuler(x1, x2, activeHold.px, lastPx, fp, zCol);
   }
-  state.intradayData = { dayStr, dayLabel: fmtDayLabel(dayStr, todayStr), bars, daySigs, refPx, openSide, openPos: pos };
+  state.intradayData = { dayStr: win.toDay, dayLabel: win.label, bars, daySigs, refPx, openSide, openPos: pos };
 
   const placedLabels = [];
   const markers = daySigs.map((s) => {
@@ -503,10 +632,12 @@ async function renderIntradayChart() {
     if (i !== 0 && i !== bars.length - 1 && i % xStep !== 0) return '';
     if (i !== bars.length - 1 && bars.length - 1 - i < xStep * 0.5) return '';
     const anchor = i === 0 ? 'start' : i === bars.length - 1 ? 'end' : 'middle';
-    return `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="11" text-anchor="${anchor}" fill="var(--ink-muted)">${vnTimeOnlyFmt.format(new Date(b.t * 1000))}</text>`;
+    const dt = new Date(b.t * 1000);
+    const txt = win.isMultiDay ? vnDayMonthFmt.format(dt) : vnTimeOnlyFmt.format(dt);
+    return `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="11" text-anchor="${anchor}" fill="var(--ink-muted)">${txt}</text>`;
   }).join('');
 
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diễn biến giá VN30F1M và điểm lệnh phiên ${esc(dayStr)}">
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diễn biến giá VN30F1M và điểm lệnh ${esc(win.label)}">
     <defs><linearGradient id="id-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${lineCol}" stop-opacity=".22"/><stop offset="100%" stop-color="${lineCol}" stop-opacity="0"/></linearGradient></defs>
     ${zoneBands.join('')}
     ${grid.join('')}
@@ -520,10 +651,11 @@ async function renderIntradayChart() {
     <line id="id-cursor" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-faint)" opacity="0"/>
   </svg>`;
 
+  const resName = RES_LABEL[usedRes] || usedRes;
   if (foot) {
     foot.textContent = daySigs.length
-      ? `Phiên ${fmtDayLabel(dayStr, todayStr)}: ghi nhận ${daySigs.length} điểm tín hiệu trên đồ thị M5 · Tam giác xanh = Long, đỏ = Short.`
-      : `Phiên ${fmtDayLabel(dayStr, todayStr)}: bot chưa phát sinh lệnh trong ngày này.`;
+      ? `${win.label} · Khung ${resName}: ghi nhận ${daySigs.length} điểm tín hiệu · Tam giác xanh = Long, đỏ = Short.`
+      : `${win.label} · Khung ${resName}: bot chưa phát sinh lệnh trong khoảng này.`;
   }
 
   const byIdx = new Map();
@@ -534,20 +666,22 @@ async function renderIntradayChart() {
 
   const svg = box.querySelector('svg');
   const cur = svg.querySelector('#id-cursor');
+  const isDailyRes = usedRes === 'D' || usedRes === '1D';
   svg.addEventListener('pointermove', (ev) => {
     const r = svg.getBoundingClientRect();
     const px = ((ev.clientX - r.left) / r.width) * W;
     const i = Math.max(0, Math.min(bars.length - 1, Math.round(((px - L) / (W - L - R)) * (bars.length - 1))));
     const b = bars[i];
     cur.setAttribute('x1', x(i)); cur.setAttribute('x2', x(i)); cur.setAttribute('opacity', '1');
-    const hm = vnTimeOnlyFmt.format(new Date(b.t * 1000));
+    const dt = new Date(b.t * 1000);
+    const tLbl = isDailyRes ? vnDayMonthFmt.format(dt) : win.isMultiDay ? `${vnDayMonthFmt.format(dt)} ${vnTimeOnlyFmt.format(dt)}` : vnTimeOnlyFmt.format(dt);
     const near = byIdx.get(i) || byIdx.get(i - 1) || byIdx.get(i + 1) || [];
     const sigLines = near.slice(0, 2).map((s) => {
       const sLbl = s.side === 'BUY' ? '<span class="t-pos">LONG</span>' : s.side === 'SELL' ? '<span class="t-neg">SHORT</span>' : 'Đóng';
       const pnlLbl = isNum(s.pnl_points) ? ` · <span class="${tone(s.pnl_points)}">${fmtSigned(s.pnl_points)}</span>` : '';
       return `<br>${sLbl} @ ${fmt(s.px)}${pnlLbl}`;
     }).join('');
-    tip.innerHTML = `<b>${hm} · ${fmt(b.c)}</b>VN30F1M (M5)${sigLines}`;
+    tip.innerHTML = `<b>${tLbl} · ${fmt(b.c)}</b>VN30F1M (${esc(resName)})${sigLines}`;
     const left = (x(i) / W) * r.width;
     tip.style.left = `${Math.min(r.width - 190, Math.max(0, left + 12))}px`;
     tip.style.top = `${Math.max(4, (y(b.c) / H) * r.height - 12)}px`;
@@ -969,12 +1103,18 @@ async function init() {
   // Mặc định mở kỳ có dữ liệu gần nhất: hôm nay nếu đã có lệnh, ngược lại Tất cả
   const sc = state.bot.scores || {};
   state.period = Number((sc.daily || {}).total_trades) > 0 ? 'daily' : 'all';
+  state.chartRange = PERIOD_TO_RANGE[state.period] || 'day';
+  const todayStr = vnDayKey(new Date());
+  state.chartTo = todayStr;
+  state.chartFrom = shiftVnDay(todayStr, -6);
   document.querySelectorAll('#period-seg button').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
     btn.addEventListener('click', () => {
       state.period = btn.dataset.period;
       document.querySelectorAll('#period-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
       renderKpis();
+      state.chartRange = PERIOD_TO_RANGE[state.period] || 'day';
+      renderIntradayChart();
     });
   });
   renderHead(state.bot);
@@ -984,12 +1124,31 @@ async function init() {
   renderSignals();
   renderZaloCard(state.bot);
   initCalc();
+  document.querySelectorAll('#chart-range-seg button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.chartRange = btn.dataset.range;
+      renderIntradayChart();
+    });
+  });
   if ($('intraday-date')) {
     $('intraday-date').addEventListener('change', (e) => {
       state.intradayDay = e.target.value;
       renderIntradayChart();
     });
   }
+  if ($('chart-res')) {
+    $('chart-res').addEventListener('change', (e) => {
+      state.chartRes = e.target.value;
+      renderIntradayChart();
+    });
+  }
+  const onCustomDate = () => {
+    state.chartFrom = $('chart-from') ? $('chart-from').value : state.chartFrom;
+    state.chartTo = $('chart-to') ? $('chart-to').value : state.chartTo;
+    renderIntradayChart();
+  };
+  if ($('chart-from')) $('chart-from').addEventListener('change', onCustomDate);
+  if ($('chart-to')) $('chart-to').addEventListener('change', onCustomDate);
   document.querySelectorAll('#log-tabs [role="tab"]').forEach((btn) => {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });

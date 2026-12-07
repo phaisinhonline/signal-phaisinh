@@ -351,8 +351,11 @@ function openCompareDialog() {
   }).join('');
 
   const legend = series.map((s) => {
-    const pnl = netPnl(s.b);
-    return `<span class="cmp-leg-item"><i style="background:${s.color}"></i><b>${esc(s.b.name)}</b> <span class="num ${tone(pnl)}">(${fmtSigned(pnl)})</span></span>`;
+    const trades = Number(s.b.total_trades || 0);
+    const plotted = s.cum.length - 1;
+    const pnl = plotted < trades ? s.cum[plotted] : netPnl(s.b);
+    const note = plotted < trades ? ` · ${plotted} lệnh gần nhất` : '';
+    return `<span class="cmp-leg-item"><i style="background:${s.color}"></i><b>${esc(s.b.name)}</b> <span class="num ${tone(pnl)}">(${fmtSigned(pnl)}${note})</span></span>`;
   }).join('');
 
   const rowsHtml = picked.map((b, i) => {

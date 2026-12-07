@@ -21,6 +21,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | A2 | Lưu `open_time` dạng ISO thay vì "lúc 14:45 ngày 13/11/2026" | Giao diện đang phải đoán định dạng. | Nhỏ |
 | A3 | Điểm tổng hợp phạt mẫu nhỏ (Bayesian/Wilson cho tỷ lệ thắng, tối thiểu N lệnh) | Bot 1 lệnh thắng không bị đẩy lên cao ở backend. **Đã xử lý ở frontend (30/11/2026):** bảng xếp hạng mặc định và poster (`rankBots` trong `common.js`) sắp theo `pnl_points` giảm dần và đẩy bot `< 3` lệnh xuống sau nhóm đủ mẫu. | Nhỏ |
 | A4 | Lãi/lỗ sau phí (phí GD + thuế + trượt giá 0,3–0,5 điểm/lệnh, cấu hình được) | Con số sát thực tế hơn, tăng uy tín. **Đã bổ sung công tắc ở frontend (04/12/2026):** nút bật/tắt `Sau phí (~0,4đ/lệnh)` trên `/xep-hang` và dòng ước tính `Sau phí` trên `/bot/{MÃ}`. | Trung bình |
+| A6 | ~~Đồng bộ `sparkline` đầy đủ, timezone `VN_TZ`, `timeframe` bot và hiển thị lệnh hòa~~ **Đã làm 04/12/2026:** mở rộng `sparkline_points` lên tối đa 500 lệnh trong `trade_bots.py` (VPS) để `profit_factor`, `max_drawdown` và đường lũy kế khớp toàn kỳ; sửa lỗi cộng +7h `created_at` khi tính lại; đồng bộ `timeframe` 70 bot theo tín hiệu thực tế; hiển thị rõ số lệnh hòa và nhãn phạm vi trên `share.js`, `bot.js`, `index.js`. | Tránh lệch số liệu giữa KPI và biểu đồ. | Nhỏ |
 | A5 | Giá realtime lấy bằng tác vụ nền thay vì gọi đồng bộ trong vòng lặp async | `fetch_vn30f1m_live_price()` chạy chặn trong `event_generator`; khi hết cache sẽ chặn cả server. | Nhỏ |
 
 ## B. Tăng trưởng & chia sẻ
@@ -31,6 +32,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | B6 | Kỳ "Quý" cho bảng xếp hạng và poster | API hiện trả về toàn số 0 với `period=quarterly`; cần thêm kỳ quý trong `server.py` rồi thêm nút "Quý" vào `.seg` và `PERIOD_LABEL`. |
 | B7 | Đo lượt quét QR / lượt chia sẻ (Cloudflare Web Analytics theo `?src=qr`, đếm bấm nút poster) | Biết poster nào kéo người xem về nhiều nhất để tối ưu. |
 | B8 | ~~Poster "Tổng kết phiên" tự sinh lúc 15:00 và đăng sẵn lên nhóm Zalo/bantin~~ **Đã làm 03/12/2026:** `bot_poster.py` (Pillow 1080×1920) + `trade_bots.py` + `server.py` (`bot_daily_summary_scheduler_loop` chạy 15:00 T2–T6 gửi text + ảnh poster vào nhóm Zalo từng bot, nhóm Zalo chung & kênh Telegram chung) + bảng điều khiển trong `cms_html.py`. | Nội dung định kỳ lan tỏa không cần người dùng bấm. |
+| B9 | Tự động đăng bài tổng kết cuối ngày lên `bovagau.vn` (đã viết sẵn client `deploy/bovagau_publisher.py` dùng REST API để gắn vào `bot_daily_summary_scheduler_loop` cùng ảnh `bot_poster.py`) và mở rộng sang `facebook.com` | Kéo người dùng từ cộng đồng chứng khoán/MXH về `signal.phaisinh.online`. |
 | B3 | Nhúng widget `<iframe>`/script "Top 5 bot hôm nay" cho phaisinh.online và bantin | Đồng bộ hệ sinh thái, kéo traffic chéo. |
 | B4 | Bản tổng kết cuối phiên tự động (15:00) đăng bantin + Telegram, có link về signal | Nội dung định kỳ không tốn công. |
 | B5 | Thêm "Bot tín hiệu" vào eco-bar/menu của phaisinh.online và oi | Liên kết nội bộ, SEO. |
@@ -42,7 +44,7 @@ Trạng thái ngày 13/11/2026. **Mọi mục dưới đây là đề xuất ch�
 | C2 | Lịch nhiệt lãi/lỗ theo ngày và theo khung giờ trong phiên | Thấy bot mạnh ở phiên sáng/chiều. |
 | C3 | ~~Chỉ số mở rộng: chuỗi thắng/thua dài nhất, thời gian giữ lệnh TB, lệnh lãi/lỗ nhất~~ **Đã làm 04/12/2026:** khối `#ext-stats` trên `/bot/{MÃ}` tính trực tiếp từ lịch sử lệnh (`bot.js`). | Chuẩn đánh giá chiến lược. |
 | C4 | "Danh mục bot": chọn nhiều bot + tỷ trọng → đường vốn tổng hợp, tương quan | Phân tán rủi ro. |
-| C5 | ~~Đồ thị giá VN30F1M trong phiên có đánh dấu điểm vào/ra của bot~~ **Đã làm 03/12/2026:** khối "Diễn biến giá & điểm lệnh trong phiên" trên `/bot/{MÃ}` (`bot.html` + `bot.js`), lấy nến M5 từ `apibantin.phaisinh.online/api/chart-data` (CORS), vẽ đường giá + điểm Long/Short + đoạn nối lệnh đóng + TP/SL vị thế đang mở + chọn ngày. | Trực quan nhất cho người mới. |
+| C5 | ~~Đồ thị giá VN30F1M trong phiên có đánh dấu điểm vào/ra của bot~~ **Đã làm 03/12/2026 (mở rộng 07/12/2026):** khối "Diễn biến giá & điểm lệnh" trên `/bot/{MÃ}` (`bot.html` + `bot.js`), lấy nến từ `apibantin.phaisinh.online/api/chart-data` (CORS), vẽ đường giá + điểm Long/Short + vùng giữ lệnh (gồm cả lệnh qua đêm) + thước đo lãi/lỗ + TP/SL vị thế đang mở. Hỗ trợ đồng bộ theo kỳ (`1 phiên / Tuần / Tháng / Tất cả`), khoảng ngày tùy chỉnh (`Từ – Đến`) và chọn khung nến (`Tự động / M5 / M15 / H1 / Ngày`). | Trực quan nhất cho người mới. |
 | C6 | Đồng thuận thuật toán theo thời gian (tỷ lệ Long/Short qua các phiên) đặt cạnh vị thế khối ngoại của oi.phaisinh.online | Kết nối dữ liệu hai chuyên trang. |
 
 ## D. Vận hành & hạ tầng

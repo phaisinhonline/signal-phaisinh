@@ -540,6 +540,11 @@ function drawBot(ctx, P, opts, variant) {
   const t = vnNow(), sc = (bot.scores || {})[period] || {}, pl = PL[period] || '';
   const trades = Number(sc.total_trades || 0);
   const pos = bot.position || {}, ps = sideOf(pos.current_side);
+  const winLossSub = (s) => {
+    if (!trades) return '';
+    const w = Number(s.win_count || 0), l = Number(s.loss_count || 0), d = Math.max(0, trades - w - l);
+    return d > 0 ? `${w} thắng / ${l} thua / ${d} hòa` : `${w} thắng / ${l} thua`;
+  };
   if (variant === 'live' && !ps) variant = 'perf';
   if (variant === 'log' && !(bot.signals || []).length) variant = 'perf';
   if (variant === 'chart' && !(opts.intraday && (opts.intraday.bars || []).length >= 2)) variant = 'perf';
@@ -581,7 +586,7 @@ function drawBot(ctx, P, opts, variant) {
     const tp = isNum(pos.current_tp), sl = isNum(pos.current_sl);
     y = statStrip(ctx, P, !tp && !sl ? [
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
-      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : '', subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
+      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: winLossSub(sc), subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
       { label: 'Lệnh đã đóng', value: String(trades), sub: pl },
     ] : [
       { label: 'Chốt lời', value: tp ? fmt(pos.current_tp) : '–', color: tp ? P.pos : P.ink, sub: tp && isNum(pos.open_price) ? `${fmtSigned(ps === 'BUY' ? pos.current_tp - pos.open_price : pos.open_price - pos.current_tp)} điểm` : 'theo tín hiệu' },
@@ -589,11 +594,11 @@ function drawBot(ctx, P, opts, variant) {
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `${trades} lệnh · thắng ${fmtPct(sc.win_rate, 0)}` : 'chưa có lệnh đóng' },
     ], y, 160);
     y += 40;
-    drawEquityCard(ctx, P, sc.sparkline, y, BOTTOM - y, pl);
+    drawEquityCard(ctx, P, sc.sparkline, y, BOTTOM - y, pl, trades);
   } else if (variant === 'chart') {
     y = statStrip(ctx, P, [
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
-      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : '', subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
+      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: winLossSub(sc), subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
       { label: 'Điểm lệnh phiên', value: String((opts.intraday.daySigs || []).length), sub: opts.intraday.dayLabel || 'VN30F1M M5' },
     ], y, 160);
     const posH = 120, chartBottom = BOTTOM - posH - 24;
@@ -614,7 +619,7 @@ function drawBot(ctx, P, opts, variant) {
   } else if (variant === 'log') {
     y = statStrip(ctx, P, [
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
-      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : '', subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
+      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: winLossSub(sc), subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
       { label: 'Vị thế', value: sideInfo(P, ps).label, color: sideInfo(P, ps).color, sub: ps ? `vào ${fmt(pos.open_price)}` : 'chờ tín hiệu' },
     ], y, 160);
     y += 76;
@@ -639,13 +644,13 @@ function drawBot(ctx, P, opts, variant) {
     }
     y += ch + 24;
     y = statStrip(ctx, P, [
-      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: trades ? `${sc.win_count || 0} thắng / ${sc.loss_count || 0} thua` : '', subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
+      { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: winLossSub(sc), subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
       { label: 'Profit factor', value: Number(sc.profit_factor) > 0 ? fmt(sc.profit_factor, 2) : '–', sub: 'lãi / lỗ' },
       { label: 'Sụt giảm', value: Number(sc.max_drawdown) > 0 ? fmtSigned(-sc.max_drawdown) : '–', color: Number(sc.max_drawdown) > 0 ? P.neg : P.ink, sub: 'điểm, tối đa' },
     ], y, 160);
     const posH = 120, chartBottom = BOTTOM - posH - 24;
     y += 24;
-    drawEquityCard(ctx, P, sc.sparkline, y, chartBottom - y, pl);
+    drawEquityCard(ctx, P, sc.sparkline, y, chartBottom - y, pl, trades);
     const py = chartBottom + 24;
     card(ctx, P, PAD, py, INNER, posH, 28);
     txt(ctx, 'VỊ THẾ', PAD + 36, py + 72, { w: 700, size: 20, color: P.muted, ls: 1.4 });
@@ -684,7 +689,7 @@ function drawSigRow(ctx, P, s, y, h) {
   if (v) txt(ctx, v, W - PAD, y + 58, { w: 800, size: 42, color: toneColor(P, s.pnl_points), align: 'right', ls: -1 });
   else txt(ctx, 'mở lệnh', W - PAD, y + 56, { w: 600, size: 22, color: P.muted, align: 'right' });
 }
-function drawEquityCard(ctx, P, points, y, h, pl) {
+function drawEquityCard(ctx, P, points, y, h, pl, totalTrades = 0) {
   if (h < 160) return;
   card(ctx, P, PAD, y, INNER, h, 28);
   const pts = (points || []).map(Number).filter(Number.isFinite);
@@ -694,8 +699,10 @@ function drawEquityCard(ctx, P, points, y, h, pl) {
     return;
   }
   const total = pts.reduce((s, v) => s + v, 0);
+  const isTruncated = totalTrades > pts.length;
+  const subScope = isTruncated ? `${pts.length} lệnh gần nhất · ` : `${pts.length} lệnh ${pl} · `;
   const lw = txt(ctx, `${fmtSigned(total)} điểm`, W - PAD - 36, y + 54, { w: 800, size: 26, color: toneColor(P, total), align: 'right' });
-  txt(ctx, `${pts.length} lệnh ${pl} · `, W - PAD - 36 - lw, y + 54, { size: 21, color: P.muted, align: 'right' });
+  txt(ctx, subScope, W - PAD - 36 - lw, y + 54, { size: 21, color: P.muted, align: 'right' });
   drawSpark(ctx, P, pts, PAD + 44, y + 92, INNER - 88, h - 128, { lw: 6, dots: true });
 }
 function drawIntradayCard(ctx, P, intraday, y, h, livePrice) {
