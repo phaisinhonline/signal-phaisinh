@@ -139,11 +139,50 @@ function fmtHoldDur(mins) {
   return r ? `${h}g ${r}p` : `${h} giờ`;
 }
 
-function renderExtStats(sc) {
+function signalsInWindow(win) {
+  const sigs = (state.allSignals || (state.bot && state.bot.signals) || []).slice().reverse();
+  if (!win || state.chartRange === 'all') return sigs;
+  return sigs.filter((s) => {
+    const d = parseVnTime(s.created_at || s.order_time);
+    if (!d) return false;
+    const tSec = Math.floor(d.getTime() / 1000);
+    return tSec >= win.fromTs && tSec <= win.toTs;
+  });
+}
+
+function computeStatsFromSignals(sigs) {
+  const closed = sigs.filter((s) => isNum(s.pnl_points));
+  const sparkline = closed.map((s) => Number(s.pnl_points));
+  const total_trades = sparkline.length;
+  let win_count = 0, loss_count = 0, pnl_points = 0, grossWin = 0, grossLoss = 0;
+  let cum = 0, peak = 0, max_drawdown = 0;
+  for (const p of sparkline) {
+    pnl_points += p;
+    if (p > 0) { win_count += 1; grossWin += p; }
+    else if (p < 0) { loss_count += 1; grossLoss += Math.abs(p); }
+    cum += p;
+    if (cum > peak) peak = cum;
+    const dd = peak - cum;
+    if (dd > max_drawdown) max_drawdown = dd;
+  }
+  return {
+    total_trades,
+    win_count,
+    loss_count,
+    pnl_points,
+    win_rate: total_trades ? (win_count / total_trades) * 100 : 0,
+    profit_factor: grossLoss > 0 ? grossWin / grossLoss : 0,
+    max_drawdown,
+    score_composite: null,
+    sparkline,
+  };
+}
+
+function renderExtStats(sc, sigs) {
   const box = $('ext-stats');
   if (!box) return;
-  const sigs = (state.allSignals || (state.bot && state.bot.signals) || []).slice().reverse();
-  const closed = sigs.filter((s) => isNum(s.pnl_points));
+  const list = sigs || [];
+  const closed = list.filter((s) => isNum(s.pnl_points));
   let maxWin = null, maxLoss = null, curW = 0, curL = 0, bestW = 0, worstL = 0;
   for (const s of closed) {
     const p = Number(s.pnl_points);
@@ -155,7 +194,7 @@ function renderExtStats(sc) {
   }
   const durs = [];
   let openAt = null;
-  for (const s of sigs) {
+  for (const s of list) {
     const dt = parseVnTime(s.order_time || s.created_at);
     const isCls = Boolean(s.is_close) || isNum(s.pnl_points);
     const ot = String(s.order_type || '').toUpperCase();
@@ -177,27 +216,36 @@ function renderExtStats(sc) {
 
 // ---------- Hiệu suất ----------
 function renderKpis() {
-  const sc = (state.bot.scores || {})[state.period] || {};
+  populateIntradayDates();
+  const win = resolveChartWindow();
+  const todayStr = vnDayKey(new Date());
+  const useClientSlice = state.chartRange === 'custom' || (state.chartRange === 'day' && win.fromDay !== todayStr);
+  const windowSigs = signalsInWindow(win);
+  const sc = useClientSlice
+    ? computeStatsFromSignals(windowSigs)
+    : ((state.bot.scores || {})[state.period] || {});
   const trades = Number(sc.total_trades || 0);
   const kpi = (lbl, val, sub = '', cls = '') => `<div class="kpi"><div class="kpi-lbl">${lbl}</div><div class="kpi-val ${cls}">${val}</div><div class="kpi-delta">${sub}</div></div>`;
   const w = Number(sc.win_count || 0), l = Number(sc.loss_count || 0), d = Math.max(0, trades - w - l);
   const wlSub = trades ? (d > 0 ? `${w} thắng / ${l} thua / ${d} hòa` : `${w} thắng / ${l} thua`) : '';
+  const rangeLabel = state.chartRange === 'all' ? (PERIOD_LABEL.all || 'Tất cả') : win.label;
   $('kpis').innerHTML = [
-    kpi('Lãi/lỗ', `<span class="${tone(sc.pnl_points)}">${fmtSigned(sc.pnl_points)}</span><small>điểm</small>`, trades ? fmtMoneyShort(sc.pnl_points) + '/HĐ' : PERIOD_LABEL[state.period]),
+    kpi('Lãi/lỗ', `<span class="${tone(sc.pnl_points)}">${fmtSigned(sc.pnl_points)}</span><small>điểm</small>`, trades ? fmtMoneyShort(sc.pnl_points) + '/HĐ' : esc(rangeLabel)),
     kpi('Tỷ lệ thắng', trades ? fmtPct(sc.win_rate) : '–', wlSub),
     kpi('Lệnh đã đóng', String(trades), trades && trades < 3 ? '<span class="chip warn sm">mẫu nhỏ</span>' : ''),
     kpi('Profit factor', Number(sc.profit_factor) > 0 ? fmt(sc.profit_factor, 2) : '–', 'Tổng lãi / tổng lỗ'),
     kpi('Sụt giảm tối đa', Number(sc.max_drawdown) > 0 ? `<span class="t-neg">${fmtSigned(-sc.max_drawdown)}</span>` : '–', 'điểm, từ đỉnh lũy kế'),
-    kpi('Điểm tổng hợp', Number(sc.score_composite) > 0 ? fmt(sc.score_composite, 1) : '–', 'Dùng để xếp hạng'),
+    kpi('Điểm tổng hợp', !useClientSlice && Number(sc.score_composite) > 0 ? fmt(sc.score_composite, 1) : '–', useClientSlice ? 'Chỉ tính theo kỳ chuẩn' : 'Dùng để xếp hạng'),
   ].join('');
-  renderExtStats(sc);
-  renderEquity(sc.sparkline || []);
+  renderExtStats(sc, windowSigs);
+  renderEquity(sc.sparkline || [], rangeLabel);
 }
 
-function renderEquity(points) {
-  const box = $('eq-chart'), tip = $('eq-tip');
+function renderEquity(points, rangeLabel = PERIOD_LABEL[state.period]) {
+  const box = $('eq-chart'), tip = $('eq-tip'), note = $('eq-note');
+  if (note) note.textContent = `${rangeLabel} · Theo thứ tự lệnh đã đóng · điểm/hợp đồng`;
   const pts = (points || []).map(Number).filter(Number.isFinite);
-  if (pts.length < 1) { box.innerHTML = `<div class="chart-empty">${PERIOD_LABEL[state.period]} chưa có lệnh đóng để vẽ biểu đồ.</div>`; return; }
+  if (pts.length < 1) { box.innerHTML = `<div class="chart-empty">${esc(rangeLabel)} chưa có lệnh đóng để vẽ biểu đồ.</div>`; return; }
   const cum = [0]; pts.forEach((p) => cum.push(cum[cum.length - 1] + p));
   const W = 900, H = 240, L = 48, R = 12, T = 14, B = 26;
   let min = Math.min(...cum), max = Math.max(...cum);
@@ -268,7 +316,7 @@ function renderEquity(points) {
 const vnTimeOnlyFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
 const vnDayMonthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' });
 const RES_LABEL = { 5: 'M5', 15: 'M15', 30: 'M30', 60: 'H1', D: 'Ngày', '1D': 'Ngày' };
-const PERIOD_TO_RANGE = { daily: 'day', weekly: 'week', monthly: 'month', all: 'all' };
+const RANGE_TO_PERIOD = { day: 'daily', week: 'weekly', month: 'monthly', all: 'all', custom: 'all' };
 
 function vnDayKey(d) {
   const parts = Object.fromEntries(vnDateFmt.formatToParts(d).map((p) => [p.type, p.value]));
@@ -312,7 +360,7 @@ function populateIntradayDates() {
 }
 
 function syncChartControls() {
-  document.querySelectorAll('#chart-range-seg button').forEach((b) => {
+  document.querySelectorAll('#period-seg button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.range === state.chartRange));
   });
   const dateSel = $('intraday-date');
@@ -441,7 +489,8 @@ async function renderIntradayChart() {
   populateIntradayDates();
   syncChartControls();
 
-  if (state.chartRange !== 'day' && !state.allSignals) {
+  const todayStr = vnDayKey(new Date());
+  if ((state.chartRange !== 'day' || state.intradayDay !== todayStr) && !state.allSignals) {
     if (!box.querySelector('svg')) box.innerHTML = '<div class="chart-empty">Đang tải lịch sử lệnh và dữ liệu giá VN30F1M…</div>';
     await ensureAllSignals();
     if (seq !== state.chartSeq) return;
@@ -449,7 +498,6 @@ async function renderIntradayChart() {
 
   const win = resolveChartWindow();
   syncChartControls();
-  const todayStr = vnDayKey(new Date());
   if (!box.querySelector('svg')) {
     box.innerHTML = '<div class="chart-empty">Đang tải dữ liệu giá VN30F1M…</div>';
   }
@@ -957,6 +1005,7 @@ async function ensureAllSignals() {
     /* dùng tạm danh sách 50 lệnh gần nhất nếu API /signals lỗi */
   } finally {
     state.loadingSignals = false;
+    renderKpis();
     renderPnlTab();
   }
 }
@@ -984,7 +1033,7 @@ function renderZaloCard(b) {
   const zalo = safeUrl(b.zalo_link);
   if (!zalo) { sec.hidden = true; sec.innerHTML = ''; return; }
   const groupName = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
-  const tf = b.timeframe ? String(b.timeframe).toUpperCase() : 'M5';
+  const tf = b.timeframe ? String(b.timeframe).toUpperCase() : 'M1';
   const mode = b.strategy_type === 'short' ? 'Intraday · đóng 14:28' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
   sec.hidden = false;
   sec.innerHTML = `
@@ -1075,13 +1124,13 @@ async function refresh() {
     if (j.ok && j.bot) {
       state.bot = j.bot;
       renderPosition();
-      renderKpis();
-      renderSignals();
-      renderZaloCard(state.bot);
       if (state.allSignals) {
         const js = await api(`/api/v1/bots/${encodeURIComponent(state.bot.bot_id)}/signals?limit=1000`);
         if (js && js.ok && Array.isArray(js.signals)) state.allSignals = js.signals;
       }
+      renderKpis();
+      renderSignals();
+      renderZaloCard(state.bot);
       if (state.tab === 'pnl') renderPnlTab();
       renderIntradayChart();
     }
@@ -1100,21 +1149,22 @@ async function init() {
     $('feed-status').className = 'status error'; $('feed-status').textContent = 'Lỗi dữ liệu';
     return;
   }
-  // Mặc định mở kỳ có dữ liệu gần nhất: hôm nay nếu đã có lệnh, ngược lại Tất cả
+  // Mặc định mở kỳ có dữ liệu gần nhất: 1 phiên (hôm nay) nếu đã có lệnh, ngược lại Tất cả
   const sc = state.bot.scores || {};
-  state.period = Number((sc.daily || {}).total_trades) > 0 ? 'daily' : 'all';
-  state.chartRange = PERIOD_TO_RANGE[state.period] || 'day';
+  state.chartRange = Number((sc.daily || {}).total_trades) > 0 ? 'day' : 'all';
+  state.period = RANGE_TO_PERIOD[state.chartRange] || 'all';
   const todayStr = vnDayKey(new Date());
   state.chartTo = todayStr;
   state.chartFrom = shiftVnDay(todayStr, -6);
+  const applyRangeChange = () => {
+    state.period = RANGE_TO_PERIOD[state.chartRange] || 'all';
+    renderKpis();
+    renderIntradayChart();
+  };
   document.querySelectorAll('#period-seg button').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
     btn.addEventListener('click', () => {
-      state.period = btn.dataset.period;
-      document.querySelectorAll('#period-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
-      renderKpis();
-      state.chartRange = PERIOD_TO_RANGE[state.period] || 'day';
-      renderIntradayChart();
+      state.chartRange = btn.dataset.range;
+      applyRangeChange();
     });
   });
   renderHead(state.bot);
@@ -1124,16 +1174,10 @@ async function init() {
   renderSignals();
   renderZaloCard(state.bot);
   initCalc();
-  document.querySelectorAll('#chart-range-seg button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.chartRange = btn.dataset.range;
-      renderIntradayChart();
-    });
-  });
   if ($('intraday-date')) {
     $('intraday-date').addEventListener('change', (e) => {
       state.intradayDay = e.target.value;
-      renderIntradayChart();
+      applyRangeChange();
     });
   }
   if ($('chart-res')) {
@@ -1145,7 +1189,7 @@ async function init() {
   const onCustomDate = () => {
     state.chartFrom = $('chart-from') ? $('chart-from').value : state.chartFrom;
     state.chartTo = $('chart-to') ? $('chart-to').value : state.chartTo;
-    renderIntradayChart();
+    applyRangeChange();
   };
   if ($('chart-from')) $('chart-from').addEventListener('change', onCustomDate);
   if ($('chart-to')) $('chart-to').addEventListener('change', onCustomDate);

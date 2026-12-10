@@ -599,7 +599,7 @@ function drawBot(ctx, P, opts, variant) {
     y = statStrip(ctx, P, [
       { label: `Lãi/lỗ ${pl}`, value: trades ? fmtSigned(sc.pnl_points) : '–', color: toneColor(P, sc.pnl_points), sub: trades ? `≈ ${fmtMoneyShort(sc.pnl_points)}/HĐ` : 'chưa có lệnh đóng' },
       { label: 'Tỷ lệ thắng', value: trades ? fmtPct(sc.win_rate, 0) : '–', sub: winLossSub(sc), subColor: trades && trades < MIN_TRADES ? P.warn : undefined },
-      { label: 'Điểm lệnh phiên', value: String((opts.intraday.daySigs || []).length), sub: opts.intraday.dayLabel || 'VN30F1M M5' },
+      { label: 'Điểm lệnh phiên', value: String((opts.intraday.daySigs || []).length), sub: opts.intraday.dayLabel || 'VN30F1M' },
     ], y, 160);
     const posH = 120, chartBottom = BOTTOM - posH - 24;
     y += 24;

@@ -101,11 +101,20 @@
     <section class="block" aria-labelledby="h-perf">
       <div class="block-head">
         <h2 id="h-perf">Hiệu suất</h2>
-        <div class="seg seg-sm" role="group" aria-label="Kỳ thống kê" id="period-seg">
-          <button type="button" data-period="daily" aria-pressed="false">Hôm nay</button>
-          <button type="button" data-period="weekly" aria-pressed="false">Tuần</button>
-          <button type="button" data-period="monthly" aria-pressed="false">Tháng</button>
-          <button type="button" data-period="all" aria-pressed="true">Tất cả</button>
+        <div class="block-tools">
+          <div class="seg seg-sm" role="group" aria-label="Kỳ thống kê và biểu đồ" id="period-seg">
+            <button type="button" data-range="day" aria-pressed="false">1 phiên</button>
+            <button type="button" data-range="week" aria-pressed="false">Tuần</button>
+            <button type="button" data-range="month" aria-pressed="false">Tháng</button>
+            <button type="button" data-range="all" aria-pressed="true">Tất cả</button>
+            <button type="button" data-range="custom" aria-pressed="false">Tùy chỉnh</button>
+          </div>
+          <select class="select" id="intraday-date" aria-label="Chọn ngày xem phiên"></select>
+          <div class="date-range" id="chart-custom-wrap" hidden>
+            <input type="date" class="date-input" id="chart-from" aria-label="Từ ngày">
+            <span class="t-muted" aria-hidden="true">–</span>
+            <input type="date" class="date-input" id="chart-to" aria-label="Đến ngày">
+          </div>
         </div>
       </div>
       <div class="kpis six" id="kpis"></div>
@@ -116,19 +125,6 @@
       <div class="block-head">
         <h2 id="h-intraday">Diễn biến giá &amp; điểm lệnh</h2>
         <div class="block-tools">
-          <div class="seg seg-sm" role="group" aria-label="Phạm vi biểu đồ" id="chart-range-seg">
-            <button type="button" data-range="day" aria-pressed="true">1 phiên</button>
-            <button type="button" data-range="week" aria-pressed="false">Tuần</button>
-            <button type="button" data-range="month" aria-pressed="false">Tháng</button>
-            <button type="button" data-range="all" aria-pressed="false">Tất cả</button>
-            <button type="button" data-range="custom" aria-pressed="false">Tùy chỉnh</button>
-          </div>
-          <select class="select" id="intraday-date" aria-label="Chọn ngày xem biểu đồ phiên"></select>
-          <div class="date-range" id="chart-custom-wrap" hidden>
-            <input type="date" class="date-input" id="chart-from" aria-label="Từ ngày">
-            <span class="t-muted" aria-hidden="true">–</span>
-            <input type="date" class="date-input" id="chart-to" aria-label="Đến ngày">
-          </div>
           <select class="select" id="chart-res" aria-label="Chọn khung nến">
             <option value="auto">Khung tự động</option>
             <option value="5">M5</option>
@@ -145,7 +141,7 @@
     <section class="block" aria-labelledby="h-eq">
       <div class="block-head">
         <h2 id="h-eq">Lãi/lỗ lũy kế</h2>
-        <p class="block-note">Theo thứ tự lệnh đã đóng trong kỳ · điểm/hợp đồng</p>
+        <p class="block-note" id="eq-note">Theo thứ tự lệnh đã đóng trong kỳ · điểm/hợp đồng</p>
       </div>
       <div class="chart-box"><div class="chart" id="eq-chart"></div><div class="chart-tip" id="eq-tip"></div></div>
     </section>
