@@ -108,7 +108,7 @@ Sao chép nguyên khối dưới đây vào `tokens.css` của chuyên trang. **
 | Điểm phái sinh | Đơn vị "điểm"; 1 điểm VN30F = 100.000 đ/hợp đồng | `+8,4 điểm` (≈ `+840.000 đ/HĐ`) |
 | Tiền lớn | Rút gọn `tr`, `tỷ` khi > 6 chữ số trong ô hẹp | `+4,5 tr` |
 | Tỷ lệ | Một chữ số thập phân, có `%` | `62,5%` |
-| Giờ | GMT+7, 24h, `HH:mm` trong ngày; `dd/MM HH:mm` khi khác ngày | `14:28` · `12/11 09:15` |
+| Giờ | GMT+7, 24h, `HH:mm` trong ngày; `dd/MM HH:mm` khi khác ngày | `14:29` · `12/11 09:15` |
 | Thiếu dữ liệu | Dấu gạch `–` màu `--ink-faint`, không ghi `null`, `NaN`, `--đ` | `–` |
 | Mẫu nhỏ | Chỉ số dựa trên < 5 lệnh phải kèm nhãn "mẫu nhỏ" hoặc bị loại khỏi xếp hạng chính | `100% · 1 lệnh` |
 

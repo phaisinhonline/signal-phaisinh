@@ -512,6 +512,7 @@ const REASON = {
   REVERSE: 'Đảo chiều',
   EOD: 'Hết phiên',
   EOD_ATC: 'Hết phiên',
+  EXPIRY_FSP: 'Đáo hạn (FSP)',
   'HẾT PHIÊN': 'Hết phiên',
   TIME: 'Hết phiên',
   EXIT: 'Đóng lệnh',
@@ -533,7 +534,7 @@ function botVariants(opts) {
   return { list: v, def: open && vnNow().live ? 'live' : 'perf' };
 }
 function botSub(b) {
-  return [shortCat(b.category_label), b.timeframe ? `Khung ${b.timeframe}` : '', b.strategy_type === 'short' ? 'Intraday, đóng 14:28' : b.strategy_type === 'long' ? 'Giữ qua đêm' : ''].filter(Boolean).join(' · ');
+  return [shortCat(b.category_label), b.timeframe ? `Khung ${b.timeframe}` : '', b.strategy_type === 'short' ? 'Intraday, đóng 14:29' : b.strategy_type === 'long' ? 'Giữ qua đêm' : ''].filter(Boolean).join(' · ');
 }
 function drawBot(ctx, P, opts, variant) {
   const { bot, period, price } = opts;

@@ -27,6 +27,7 @@ const GRAN_LABEL = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm'
 const ACTION = { ENTRY: 'Vào lệnh', EXIT: 'Đóng lệnh', CLOSE: 'Đóng lệnh', TP: 'Chốt lời', SL: 'Cắt lỗ', REVERSE: 'Đảo chiều' };
 const REASON = {
   EOD_ATC: 'Hết phiên',
+  EXPIRY_FSP: 'Đáo hạn (FSP)',
   EOD: 'Hết phiên',
   'HẾT PHIÊN': 'Hết phiên',
   TP: 'Chạm chốt lời',
@@ -67,7 +68,7 @@ function renderHead(b) {
     `<span class="chip flat"><span class="mono">${esc(b.bot_id)}</span></span>`,
     '<span class="chip flat">VN30F1M</span>',
     cat ? `<span class="chip flat">${esc(cat)}</span>` : '',
-    b.strategy_type === 'short' ? '<span class="chip flat">Intraday · đóng 14:28</span>' : b.strategy_type === 'long' ? '<span class="chip flat">Giữ qua đêm</span>' : '',
+    b.strategy_type === 'short' ? '<span class="chip flat">Intraday · đóng 14:29</span>' : b.strategy_type === 'long' ? '<span class="chip flat">Giữ qua đêm</span>' : '',
   ].join('');
   const post = safeUrl(b.phaisinh_post_url);
   const drive = safeUrl(b.drive_link);
@@ -1034,7 +1035,7 @@ function renderZaloCard(b) {
   if (!zalo) { sec.hidden = true; sec.innerHTML = ''; return; }
   const groupName = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
   const tf = b.timeframe ? String(b.timeframe).toUpperCase() : 'M1';
-  const mode = b.strategy_type === 'short' ? 'Intraday · đóng 14:28' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
+  const mode = b.strategy_type === 'short' ? 'Intraday · đóng 14:29' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
   sec.hidden = false;
   sec.innerHTML = `
     <div class="block-head">
