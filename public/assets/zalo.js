@@ -62,7 +62,7 @@ function render() {
     const id = String(b.bot_id || '').toUpperCase();
     const link = safeUrl(b.zalo_link);
     const gname = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
-    const mode = b.strategy_type === 'short' ? 'Intraday · 14:28' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
+    const mode = b.strategy_type === 'short' ? 'Intraday · 14:29' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
     const trades = Number(b.total_trades || 0);
     const wr = trades ? ` · Thắng ${fmtPct(b.win_rate)}` : '';
     const vc = votes.get(id);
