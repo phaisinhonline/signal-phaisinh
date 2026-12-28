@@ -1,8 +1,7 @@
 import {
   api, priceFeed, initTheme, initSound, initQuickSearch, createVoteClient, createFavStore, chime, toast, marketSession,
   fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtAgo, tone, esc, isNum, FEE_PER_TRADE,
-  sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL, MIN_TRADES, rankBots,
-} from './common.js';
+  sparkSvg, sideOf, sideTag, floatPts, initials, PERIOD_LABEL, MIN_TRADES, rankBots, shareLink } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const favs = createFavStore();
@@ -518,6 +517,10 @@ function init() {
   initQuickSearch(() => state.bots);
   $('poster-btn').title = POSTER_LABEL[state.period];
   $('poster-btn').addEventListener('click', openPoster);
+  $('rank-share-btn')?.addEventListener('click', () => {
+    const url = `${location.origin}/xep-hang${state.period === 'daily' ? '' : '?ky=' + state.period}`;
+    shareLink({ url, title: 'Bảng xếp hạng bot tín hiệu VN30F1M', event: 'ranking_share', done: 'Đã sao chép liên kết bảng xếp hạng.' });
+  });
   document.querySelectorAll('#period-seg button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.period === state.period));
     b.addEventListener('click', () => setPeriod(b.dataset.period));

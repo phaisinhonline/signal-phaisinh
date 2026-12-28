@@ -280,8 +280,10 @@ function headline(ctx, P, eyebrow, title, y, color) {
 }
 // Chân ảnh: chỉ một dòng miễn trừ bắt buộc (quy chuẩn thiết kế) kèm giờ cập nhật
 function drawFooter(ctx, P, stamp) {
-  const s = `Cập nhật ${stamp} · Kết quả quá khứ, chưa trừ phí, thuế; không phải khuyến nghị đầu tư.`;
-  txt(ctx, fit(ctx, s, 400, 19, INNER), PAD, H - 40, { size: 19, color: P.muted });
+  const a = `${HOST} · Cập nhật ${stamp}`;
+  const b = 'Tín hiệu tự động đã ghi nhận, chưa trừ phí, thuế, trượt giá; không phải khuyến nghị đầu tư.';
+  txt(ctx, a, PAD, H - 58, { w: 700, size: 21, color: P.ink2 });
+  txt(ctx, fit(ctx, b, 400, 19, INNER), PAD, H - 28, { size: 19, color: P.muted });
 }
 function priceText(ctx, P, price, x, y, align = 'left', size = 26) {
   if (!price || !isNum(price.price)) return 0;
@@ -922,6 +924,10 @@ export async function openShare(opts) {
   await Promise.all([fontsReady(), loadBrandLogo()]);
 
   let meta = null, file = null, token = 0;
+  // Chỉ ghi loại ảnh, mẫu ảnh và kỳ thống kê; không gửi dữ liệu người dùng
+  const track = (name, method) => window.psTrack?.(name, { method, variant: sel.variant, period: opts.period, ...(opts.bot ? { bot_id: opts.bot.bot_id } : {}) });
+  const dlEvent = opts.kind === 'bot' ? 'bot_image_download' : 'ranking_image_download';
+  const shareEvent = opts.kind === 'bot' ? 'bot_share' : 'ranking_share';
   const draw = async () => {
     const my = ++token;
     pressSeg(segV, sel.variant); pressSeg(segT, sel.theme);
@@ -949,6 +955,7 @@ export async function openShare(opts) {
   const download = () => {
     const a = Object.assign(document.createElement('a'), { href: objUrl, download: meta.filename });
     document.body.appendChild(a); a.click(); a.remove();
+    track(dlEvent, 'download');
     note('Đã tải ảnh. Gửi kèm lời giới thiệu để người nhận bấm xem ngay.');
   };
   btnDl.onclick = download;
@@ -958,7 +965,7 @@ export async function openShare(opts) {
   };
   btnShare.onclick = async () => {
     copyText(meta.caption); // Zalo thường bỏ phần chữ khi chia sẻ ảnh; để sẵn trong bộ nhớ tạm để dán
-    try { await navigator.share({ files: [file], title: HOST, text: meta.caption }); }
+    try { await navigator.share({ files: [file], title: HOST, text: meta.caption }); track(shareEvent, 'image'); }
     catch (e) { if (e && e.name !== 'AbortError') download(); }
   };
   await draw();

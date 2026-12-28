@@ -165,9 +165,9 @@ function botSummary(b) {
   const pos = side === 'BUY' ? 'đang giữ Long' : side === 'SELL' ? 'đang giữ Short' : 'đang đứng ngoài';
   const trades = Number(all.total_trades || 0);
   const perf = trades
-    ? `${fmtVi(all.pnl_points)} điểm sau ${trades} lệnh, tỷ lệ thắng ${Number(all.win_rate || 0).toLocaleString('vi-VN')}%`
-    : 'chưa có lệnh đóng';
-  return `Bot ${b.name} (${b.bot_id}, ${b.timeframe || ''}) giao dịch VN30F1M: ${perf}, hiện ${pos}. Theo dõi vị thế và nhật ký lệnh theo thời gian thực.`;
+    ? `Từ đầu: ${fmtVi(all.pnl_points)} điểm sau ${trades} lệnh đóng, thắng ${Number(all.win_rate || 0).toLocaleString('vi-VN')}% (chưa trừ phí, thuế)`
+    : 'Chưa có lệnh đóng';
+  return `${perf}. Bot ${b.name} (${b.bot_id}, ${b.timeframe || ''}) VN30F1M ${pos}. Kết quả quá khứ, không phải khuyến nghị đầu tư.`;
 }
 
 async function botPage(request, env, ctx, id) {

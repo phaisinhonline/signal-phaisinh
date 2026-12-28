@@ -1,7 +1,7 @@
 import {
   api, priceFeed, initTheme, initQuickSearch, createVoteClient, createFavStore, toast, marketSession, POINT_VALUE,
   fmt, fmtSigned, fmtMoneyShort, fmtPct, fmtTime, fmtTimeSec, fmtAgo, tone, esc, isNum, safeUrl, FEE_PER_TRADE,
-  sideOf, sideTag, floatPts, PERIOD_LABEL, parseVnTime,
+  sideOf, sideTag, floatPts, PERIOD_LABEL, parseVnTime, shareLink,
 } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,16 +70,12 @@ function renderHead(b) {
     cat ? `<span class="chip flat">${esc(cat)}</span>` : '',
     b.strategy_type === 'short' ? '<span class="chip flat">Intraday · đóng 14:29</span>' : b.strategy_type === 'long' ? '<span class="chip flat">Giữ qua đêm</span>' : '',
   ].join('');
-  const post = safeUrl(b.phaisinh_post_url);
   const drive = safeUrl(b.drive_link);
-  const zalo = safeUrl(b.zalo_link);
   $('bot-actions').innerHTML = `
-    ${zalo ? `<a class="cta" href="${esc(zalo)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg> Tham gia nhóm Zalo ↗</a>` : ''}
     <button type="button" class="vote-btn ${votes.get(b.bot_id) > 0 ? 'has-votes' : ''}" id="vote-btn" title="Bình chọn bot yêu thích (không giới hạn số lần)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.5-9.1C1 8.1 3 4.5 6.8 4.5c2.1 0 3.9 1.1 5.2 2.8 1.3-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8.1 21.5 11.4c-2 4.4-9.5 9.1-9.5 9.1z"/></svg> Yêu thích · <span id="vote-count" class="num">${new Intl.NumberFormat('vi-VN').format(votes.get(b.bot_id))}</span></button>
     <button type="button" class="btn-outline poster-btn" id="poster-btn" aria-haspopup="dialog" title="Tải ảnh hiệu suất, nhật ký lệnh để chia sẻ"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m21 16-5-5-9 9"/></svg> Tải ảnh</button>
-    ${post ? `<a class="btn-outline" href="${esc(post)}" target="_blank" rel="noopener">Bài giới thiệu chiến lược ↗</a>` : ''}
     ${drive ? `<a class="btn-ghost" href="${esc(drive)}" target="_blank" rel="noopener nofollow">Tải script ${b.platform === 'amibroker' ? 'AFL' : 'Pine'} ↗</a>` : ''}
-    <button type="button" class="btn-ghost" id="share-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> Sao chép liên kết</button>`;
+    <button type="button" class="btn-ghost" id="share-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> Chia sẻ</button>`;
   $('vote-btn').addEventListener('click', () => {
     votes.vote(b.bot_id);
     favs.add(b.bot_id);
@@ -95,10 +91,8 @@ function renderHead(b) {
       openShare({ kind: 'bot', bot: state.bot, period: state.period, price: state.price, intraday: state.intradayData });
     } catch { toast('Không mở được công cụ tạo ảnh. Vui lòng tải lại trang.'); }
   });
-  $('share-btn').addEventListener('click', async () => {
-    const url = `${location.origin}/bot/${encodeURIComponent(b.bot_id)}`;
-    try { await navigator.clipboard.writeText(url); toast('Đã sao chép liên kết bot.'); }
-    catch { window.prompt('Sao chép liên kết:', url); }
+  $('share-btn').addEventListener('click', () => {
+    shareLink({ url: `${location.origin}/bot/${encodeURIComponent(b.bot_id)}`, title: `${b.name} – Bot tín hiệu VN30F1M`, event: 'bot_share', done: 'Đã sao chép liên kết bot.' });
   });
 }
 
@@ -1028,38 +1022,39 @@ function setTab(tab) {
   }
 }
 
-function renderZaloCard(b) {
-  const sec = $('zalo-join-sec');
+// ---------- Ba cách sử dụng chiến thuật ----------
+const AUTO_TOOL = 'https://github.com/ChungkhoanPhaisinh/Entrade-TradingView-Bot';
+const LIBRARY = 'https://phaisinh.online/category/bot/';
+const ICON_ZALO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+const ICON_BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h13v-3"/></svg>';
+const ICON_AUTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg>';
+
+function renderUseOptions(b) {
+  const sec = $('su-dung');
   if (!sec) return;
   const zalo = safeUrl(b.zalo_link);
-  if (!zalo) { sec.hidden = true; sec.innerHTML = ''; return; }
-  const groupName = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
-  const tf = b.timeframe ? String(b.timeframe).toUpperCase() : 'M1';
-  const mode = b.strategy_type === 'short' ? 'Intraday · đóng 14:29' : b.strategy_type === 'long' ? 'Giữ qua đêm' : 'VN30F1M';
+  const post = safeUrl(b.phaisinh_post_url);
+  const isTv = b.platform !== 'amibroker';
+  const group = String(b.zalo_group_name || '').trim() || `Phaisinh.Online - ${b.bot_id}`;
+  const link = (cls, href, label, place = 'use-options', extra = '') =>
+    `<a class="${cls}" href="${esc(href)}" ${href.startsWith('/') ? '' : 'target="_blank" rel="noopener"'} data-place="${place}" ${extra}>${label}</a>`;
+  const card = (icon, title, text, action) =>
+    `<div class="join-card use-card"><span class="ic">${icon}</span><h3>${title}</h3><p>${text}</p><div class="use-act">${action}</div></div>`;
   sec.hidden = false;
   sec.innerHTML = `
-    <div class="block-head">
-      <h2 id="h-zalo">Nhận tín hiệu qua Zalo</h2>
-      <p class="block-note">Gửi tự động ngay khi bot khớp lệnh</p>
-    </div>
-    <div class="zalo-card">
-      <span class="zalo-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>
-      <div class="zalo-body">
-        <div class="zalo-eyebrow">Nhóm Zalo chính thức</div>
-        <h3>${esc(groupName)}</h3>
-        <p>Theo dõi trực tiếp tín hiệu vào lệnh, chốt lời (TP), cắt lỗ (SL) và thông báo đóng vị thế của bot <b>${esc(b.bot_id)}</b> theo thời gian thực.</p>
-        <div class="zalo-meta">
-          <span class="chip flat">VN30F1M</span>
-          <span class="chip flat">${esc(tf)}</span>
-          <span class="chip flat">${esc(mode)}</span>
-        </div>
-      </div>
-      <div class="zalo-act">
-        <a class="cta zalo-cta" href="${esc(zalo)}" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-          Tham gia nhóm Zalo ↗
-        </a>
-      </div>
+    <div class="block-head"><h2 id="h-use">Bạn muốn sử dụng chiến thuật này như thế nào?</h2></div>
+    <div class="join">
+      ${card(ICON_ZALO, 'Nhận tín hiệu',
+    zalo ? `Nhóm Zalo <b>${esc(group)}</b>: thông báo vào lệnh, chốt lời, cắt lỗ ngay khi bot khớp.` : 'Bot này chưa có nhóm Zalo riêng. Bạn có thể xem các nhóm đang hoạt động.',
+    zalo ? link('btn-outline', zalo, 'Tham gia nhóm Zalo ↗') : link('btn-outline', '/tin-hieu-zalo', 'Xem danh sách nhóm Zalo'))}
+      ${card(ICON_BOOK, 'Tìm hiểu chiến thuật',
+    post ? 'Cách chiến thuật hoạt động và cách cài đặt bot lên biểu đồ.' : 'Bot này chưa có bài hướng dẫn riêng. Xem các bài trong thư viện bot.',
+    link('btn-outline', post || LIBRARY + (isTv ? 'tradingview/' : 'amibroker/'), post ? 'Xem bài hướng dẫn ↗' : 'Xem thư viện bot ↗', 'use-options', 'data-track="guide"'))}
+      ${card(ICON_AUTO, 'Giao dịch tự động',
+    isTv
+      ? 'Nối cảnh báo TradingView của bạn với tài khoản Entrade bằng công cụ mã nguồn mở. Cần gói TradingView trả phí có webhook; hãy thử demo trước.'
+      : 'Công cụ kết nối Entrade hiện chỉ nhận cảnh báo từ TradingView, chưa hỗ trợ trực tiếp bot Amibroker.',
+    link(isTv ? 'cta' : 'btn-outline', AUTO_TOOL, isTv ? 'Giao dịch tự động ↗' : 'Xem công cụ cho TradingView ↗'))}
     </div>`;
 }
 
@@ -1131,7 +1126,7 @@ async function refresh() {
       }
       renderKpis();
       renderSignals();
-      renderZaloCard(state.bot);
+      renderUseOptions(state.bot);
       if (state.tab === 'pnl') renderPnlTab();
       renderIntradayChart();
     }
@@ -1173,7 +1168,7 @@ async function init() {
   renderKpis();
   renderIntradayChart();
   renderSignals();
-  renderZaloCard(state.bot);
+  renderUseOptions(state.bot);
   initCalc();
   if ($('intraday-date')) {
     $('intraday-date').addEventListener('change', (e) => {
