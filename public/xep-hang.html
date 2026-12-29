@@ -10,7 +10,7 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-1X33LL2HJH');
+    gtag('config', 'G-1X33LL2HJH', { allow_google_signals: false, allow_ad_personalization_signals: false });
   </script>
   <meta name="description" content="Bảng xếp hạng hiệu suất, tỷ lệ thắng, profit factor và sụt giảm tối đa của các bot tín hiệu phái sinh VN30F1M.">
   <link rel="canonical" href="https://signal.phaisinh.online/xep-hang">
@@ -19,7 +19,11 @@
   <meta property="og:url" content="https://signal.phaisinh.online/xep-hang">
   <meta property="og:title" content="Bảng xếp hạng bot tín hiệu VN30F1M">
   <meta property="og:description" content="So sánh hiệu suất, tỷ lệ thắng, profit factor và sụt giảm tối đa của các bot tín hiệu VN30F1M.">
-  <meta property="og:image" content="https://phaisinh.online/wp-content/uploads/2026/04/bot-phaisinh-banner.jpg">
+  <meta property="og:image" content="https://signal.phaisinh.online/assets/og-xep-hang.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bảng xếp hạng bot tín hiệu VN30F1M trên signal.phaisinh.online">
+  <meta name="twitter:image" content="https://signal.phaisinh.online/assets/og-xep-hang.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141110" media="(prefers-color-scheme: dark)">
@@ -84,6 +88,7 @@
       <div class="head-top">
         <div class="eyebrow">Xếp hạng hiệu suất <span id="feed-status" class="status">Đang kết nối</span></div>
         <div class="head-tools">
+          <button type="button" class="btn-ghost" id="rank-share-btn" title="Chia sẻ đường dẫn bảng xếp hạng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> Chia sẻ</button>
           <button type="button" class="btn-ghost poster-btn" id="poster-btn" aria-haspopup="dialog" title="Tải ảnh xếp hạng"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m21 16-5-5-9 9"/></svg><span class="poster-lbl">Tải ảnh</span></button>
         </div>
       </div>
@@ -165,6 +170,16 @@
         <summary>Bot chưa có giao dịch trong kỳ <small id="waiting-count"></small></summary>
         <div class="wait-grid" id="waiting-grid"></div>
       </details>
+    </section>
+
+    <section class="block promo slim" aria-labelledby="h-auto">
+      <div class="promo-body">
+        <h2 id="h-auto">Đã chọn được chiến thuật? Tự động hóa lệnh từ TradingView</h2>
+        <p>Công cụ mã nguồn mở nối cảnh báo TradingView (gói trả phí có webhook) với tài khoản Entrade. Hãy thử ở chế độ demo trước.</p>
+      </div>
+      <div class="promo-act">
+        <a class="btn-outline" href="https://github.com/ChungkhoanPhaisinh/Entrade-TradingView-Bot" target="_blank" rel="noopener" data-place="ranking-strip">Giao dịch tự động ↗</a>
+      </div>
     </section>
 
     <section class="block notes" aria-labelledby="h-notes">

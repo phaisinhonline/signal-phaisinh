@@ -205,6 +205,17 @@ export function toast(html, kind = '') {
   setTimeout(() => el.remove(), 6000);
 }
 
+// ---------- Chia sẻ đường dẫn: điện thoại mở bảng chia sẻ, máy tính sao chép ----------
+export async function shareLink({ url, title, event, done }) {
+  const track = (method) => window.psTrack?.(event, { method });
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title, url }); track('native'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast(done); track('copy'); }
+  catch { window.prompt('Sao chép liên kết:', url); track('prompt'); }
+}
+
 // ---------- Vẽ ----------
 export function sparkSvg(points, w = 96, h = 30) {
   const pts = (points || []).map(Number).filter(Number.isFinite);

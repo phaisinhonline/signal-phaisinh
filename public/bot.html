@@ -11,7 +11,7 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-1X33LL2HJH');
+    gtag('config', 'G-1X33LL2HJH', { allow_google_signals: false, allow_ad_personalization_signals: false });
   </script>
   <meta id="seo-desc" name="description" content="Vị thế, lãi/lỗ và lịch sử lệnh của bot tín hiệu phái sinh VN30F1M.">
   <link id="seo-canonical" rel="canonical" href="https://signal.phaisinh.online/">
@@ -20,7 +20,11 @@
   <meta id="og-url" property="og:url" content="https://signal.phaisinh.online/">
   <meta id="og-title" property="og:title" content="Bot tín hiệu VN30F1M">
   <meta id="og-desc" property="og:description" content="Vị thế, lãi/lỗ và lịch sử lệnh của bot tín hiệu phái sinh VN30F1M.">
-  <meta property="og:image" content="https://phaisinh.online/wp-content/uploads/2026/04/bot-phaisinh-banner.jpg">
+  <meta property="og:image" content="https://signal.phaisinh.online/assets/og-bot.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bot tín hiệu phái sinh VN30F1M trên signal.phaisinh.online">
+  <meta name="twitter:image" content="https://signal.phaisinh.online/assets/og-bot.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141110" media="(prefers-color-scheme: dark)">
@@ -98,6 +102,8 @@
   </section>
 
   <main class="wrap" id="main">
+    <section class="block" id="su-dung" aria-labelledby="h-use" hidden></section>
+
     <section class="block" aria-labelledby="h-perf">
       <div class="block-head">
         <h2 id="h-perf">Hiệu suất</h2>
@@ -188,8 +194,6 @@
       </div>
     </section>
 
-    <section class="block" id="zalo-join-sec" aria-labelledby="h-zalo" hidden></section>
-
     <section class="block" aria-labelledby="h-calc">
       <div class="block-head">
         <h2 id="h-calc">Tính khối lượng theo rủi ro</h2>
@@ -210,6 +214,16 @@
         <div class="calc-out"><b id="c-out-im">–</b><span>ký quỹ ước tính mỗi hợp đồng</span></div>
       </div>
       <p class="chart-foot">Số hợp đồng = min(vốn × % rủi ro ÷ (cắt lỗ × 100.000 đ), vốn ÷ ký quỹ 1 HĐ). Ký quỹ mặc định 18,48% theo giá VN30F1M hiện tại; kiểm tra tỷ lệ thực tế với công ty chứng khoán.</p>
+    </section>
+
+    <section class="block promo slim" aria-labelledby="h-ai">
+      <div class="promo-body">
+        <h2 id="h-ai">Muốn tự xây dựng chiến thuật giao dịch của riêng bạn?</h2>
+        <p>Sử dụng ChatGPT, Claude, Gemini hoặc các trợ lý AI để hỗ trợ xây dựng chiến thuật, viết mã nguồn và kiểm thử giao dịch tự động.</p>
+      </div>
+      <div class="promo-act">
+        <a class="btn-outline" href="https://entrade-api.phaisinh.online" target="_blank" rel="noopener" data-place="ai-block">Khám phá tài liệu Entrade API ↗</a>
+      </div>
     </section>
 
     <section class="block notes" aria-labelledby="h-notes">

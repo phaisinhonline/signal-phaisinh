@@ -385,16 +385,21 @@ td.miss { color: var(--ink-faint); }
 .calc-out b { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; display: block; }
 .calc-out span { font-size: 12.5px; color: var(--ink-muted); }
 .desc { font-size: 14.5px; line-height: 1.7; color: var(--ink-secondary); max-width: 80ch; }
-.zalo-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px 20px; padding: 20px 22px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); border-top: 3px solid var(--brand-primary); background: var(--bg-soft); box-shadow: var(--shadow-sm); }
-.zalo-ic { width: 48px; height: 48px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-primary); border: 1px solid var(--line-normal); }
-.zalo-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.zalo-body { min-width: 0; }
-.zalo-eyebrow { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--brand-primary); }
-.zalo-body h3 { margin-top: 2px; font-size: 1.15rem; font-weight: 800; letter-spacing: -.015em; color: var(--ink-primary); }
-.zalo-body p { margin-top: 4px; font-size: 14px; line-height: 1.55; color: var(--ink-secondary); max-width: 66ch; }
-.zalo-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.zalo-act { display: flex; align-items: center; }
-.zalo-cta { min-height: 44px; padding-inline: 20px; }
+/* Khối giới thiệu giao dịch tự động / Entrade API */
+.promo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-top: 24px; padding: 16px 20px; border: 1px solid var(--line-strong); border-left: 4px solid var(--brand-primary); border-radius: var(--radius-md); background: var(--bg-soft); }
+.promo.block { margin-top: 40px; }
+.promo.slim { border-left-width: 1px; border-color: var(--line-normal); background: var(--bg-surface); }
+.promo-body { flex: 1 1 420px; min-width: 0; }
+.promo h2 { font-size: 1.08rem; font-weight: 800; letter-spacing: -.015em; }
+.promo p { margin-top: 4px; font-size: 14px; color: var(--ink-secondary); max-width: 72ch; }
+.promo .promo-note { font-size: 12.5px; color: var(--ink-muted); }
+.promo-act { display: flex; flex-wrap: wrap; gap: 10px; }
+.promo-act > a { justify-content: center; min-height: var(--touch-target-min); height: auto; }
+/* Ba cách sử dụng chiến thuật (dùng lại .join-card) */
+.use-card:hover { border-color: var(--line-normal); box-shadow: none; }
+.use-card p b { color: var(--ink-primary); }
+.use-act { margin-top: auto; padding-top: 10px; }
+.use-act > a { width: 100%; justify-content: center; min-height: var(--touch-target-min); height: auto; white-space: normal; text-align: center; }
 
 /* ---------- Footer, toast, skeleton ---------- */
 .site-footer { border-top: 1px solid var(--line-normal); background: var(--bg-surface-2); padding-block: 40px 26px; font-size: 13.5px; color: var(--ink-muted); margin-top: 24px; }
@@ -506,8 +511,8 @@ td.miss { color: var(--ink-faint); }
   .calc { grid-template-columns: 1fr 1fr; }
   .pos-banner { grid-template-columns: 1fr; }
   .bot-hero-grid { grid-template-columns: 1fr; gap: 18px; }
-  .zalo-card { grid-template-columns: 1fr; align-items: start; padding: 16px; }
-  .zalo-cta { width: 100%; justify-content: center; }
+  .promo-act { width: 100%; }
+  .promo-act > a { flex: 1 1 240px; }
   .foot-grid { grid-template-columns: 1fr 1fr; }
   .foot-about { grid-column: 1 / -1; }
 }
@@ -522,6 +527,10 @@ td.miss { color: var(--ink-faint); }
   .head-tools .seg { flex: 1 1 auto; min-width: 0; }
   .head-tools .poster-btn { padding-inline: 12px; }
   .kpi { padding: 16px 12px 14px; }
+  .promo { padding: 14px; margin-top: 18px; }
+  .promo-body { flex-basis: 100%; }
+  .promo-act > a { flex-basis: 100%; white-space: normal; text-align: center; }
+  .head-tools { flex-wrap: wrap; }
   .block { margin-top: 32px; }
   .search { max-width: none; flex-basis: 100%; }
   .range-bar { width: 90px; }
